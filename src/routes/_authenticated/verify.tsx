@@ -358,14 +358,19 @@ function VerifyGatePage() {
             <div className="overflow-hidden rounded-xl border border-border bg-black/50">
               <div
                 id="kpo-qr-reader"
-                className={cameraActive ? "min-h-[280px] w-full" : "hidden"}
+                className={cameraActive || cameraStarting ? "min-h-[280px] w-full" : "hidden"}
               />
-              {!cameraActive && (
+              {!cameraActive && !cameraStarting && (
                 <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 p-6 text-center">
                   <Camera className="h-8 w-8 text-gold" />
                   <p className="text-sm text-muted-foreground">
                     Point your phone camera at the guest&apos;s ticket QR code.
                   </p>
+                </div>
+              )}
+              {cameraStarting && (
+                <div className="flex min-h-[180px] items-center justify-center p-6 text-center text-sm text-muted-foreground">
+                  Starting camera…
                 </div>
               )}
             </div>
