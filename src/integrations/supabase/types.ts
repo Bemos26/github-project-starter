@@ -58,7 +58,10 @@ export type Database = {
           buyer_phone: string | null
           channel: string
           created_at: string
+          email_sent_at: string | null
+          event_id: string | null
           id: string
+          payment_method: string | null
           paystack_reference: string | null
           status: string
           total_amount_kes: number
@@ -71,7 +74,10 @@ export type Database = {
           buyer_phone?: string | null
           channel?: string
           created_at?: string
+          email_sent_at?: string | null
+          event_id?: string | null
           id?: string
+          payment_method?: string | null
           paystack_reference?: string | null
           status?: string
           total_amount_kes: number
@@ -83,11 +89,44 @@ export type Database = {
           buyer_phone?: string | null
           channel?: string
           created_at?: string
+          email_sent_at?: string | null
+          event_id?: string | null
           id?: string
+          payment_method?: string | null
           paystack_reference?: string | null
           status?: string
           total_amount_kes?: number
           updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_profiles: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          full_name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          user_id?: string
         }
         Relationships: []
       }
