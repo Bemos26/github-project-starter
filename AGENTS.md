@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Concert details and ticket tiers live in src/lib/concert.ts as the single source; pages import from it so details change in one place.
+- Visual direction: dark oxblood concert-hall palette with gold accent, Cormorant Garamond display + Inter body, all as tokens in src/styles.css.
