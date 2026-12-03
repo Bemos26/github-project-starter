@@ -38,3 +38,4 @@ use the editor.
 - "Edge functions" are TanStack server functions (src/lib/*.functions.ts) plus the signed webhook at /api/public/paystack-webhook. Why: this stack deploys server code with the app.
 - Public sign-up is disabled; staff accounts are created only by super_admin via createUsher. Why: roles must never be self-assigned.
 - Pricing/capacity rules live in src/lib/ticketing.ts with tests in src/test/ticketing.test.ts. Why: totals are computed server-side from DB prices.
+- Staff sign in only by emailed link (invite on creation, then signInWithOtp shouldCreateUser:false at /auth); no passwords. Why: ushers should never create or manage passwords.

@@ -20,21 +20,11 @@ export const listUshers = createServerFn({ method: "GET" })
 
 export const createUsher = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ fullName: z.string().trim().min(2).max(120), email: z.string().trim().email().max(200), password: z.string().min(8).max(72) }).parse(d))
+  .inputValidator((d) => z.object({ fullName: z.string().trim().min(2).max(120), email: z.string().trim().email().max(200), origin: z.string().url().max(200) }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context.supabase, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const email = data.email.toLowerCase();
-    const { data: created, error } = await supabaseAdmin.auth.admin.createUser({ email, password: data.password, email_confirm: true, user_metadata: { full_name: data.fullName } });
-    if (error || !created.user) return { ok: false as const, error: error?.message ?? "Could not create account" };
-    const uid = created.user.id;
-    const { error: rErr } = await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: "usher" });
-    const { error: pErr } = await supabaseAdmin.from("staff_profiles").insert({ user_id: uid, full_name: data.fullName, email });
-    if (rErr || pErr) {
-      await supabaseAdmin.auth.admin.deleteUser(uid);
-      return { ok: false as const, error: "Could not set up usher" };
-    }
-    return { ok: true as const, userId: uid };
+    const { inviteStaff } = await import("./staff.server");
+    return inviteStaff({ email: data.email, fullName: data.fullName, role: "usher", redirectTo: `${new URL(data.origin).origin}/auth` });
   });
 
 export const removeUsher = createServerFn({ method: "POST" })
