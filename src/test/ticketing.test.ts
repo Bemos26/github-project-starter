@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { priceOrder, generateTicketCode, paymentMethodFrom, isValidPayment } from "@/lib/ticketing";
+import {
+  priceOrder,
+  generateTicketCode,
+  paymentMethodFrom,
+  isValidPayment,
+  extractScanToken,
+} from "@/lib/ticketing";
 
 const tiers = [
   { id: "s", name: "Student", price_kes: 800, capacity: null, is_active: true },
@@ -9,12 +15,22 @@ const tiers = [
 
 describe("priceOrder", () => {
   it("totals from database prices", () => {
-    const r = priceOrder(tiers, [{ tierId: "s", quantity: 2 }, { tierId: "v", quantity: 1 }], {});
+    const r = priceOrder(
+      tiers,
+      [
+        { tierId: "s", quantity: 2 },
+        { tierId: "v", quantity: 1 },
+      ],
+      {},
+    );
     expect(r.ok && r.totalKes).toBe(5100);
   });
-  it("rejects over capacity", () => expect(priceOrder(tiers, [{ tierId: "v", quantity: 3 }], { v: 8 }).ok).toBe(false));
-  it("rejects inactive tier", () => expect(priceOrder(tiers, [{ tierId: "x", quantity: 1 }], {}).ok).toBe(false));
-  it("rejects empty order", () => expect(priceOrder(tiers, [{ tierId: "s", quantity: 0 }], {}).ok).toBe(false));
+  it("rejects over capacity", () =>
+    expect(priceOrder(tiers, [{ tierId: "v", quantity: 3 }], { v: 8 }).ok).toBe(false));
+  it("rejects inactive tier", () =>
+    expect(priceOrder(tiers, [{ tierId: "x", quantity: 1 }], {}).ok).toBe(false));
+  it("rejects empty order", () =>
+    expect(priceOrder(tiers, [{ tierId: "s", quantity: 0 }], {}).ok).toBe(false));
 });
 
 describe("ticket codes and payments", () => {
@@ -27,5 +43,23 @@ describe("ticket codes and payments", () => {
   it("requires exact amount in KES cents", () => {
     expect(isValidPayment({ status: "success", amount: 150000, currency: "KES" }, 1500)).toBe(true);
     expect(isValidPayment({ status: "success", amount: 1500, currency: "KES" }, 1500)).toBe(false);
+  });
+});
+
+describe("extractScanToken", () => {
+  const hex48 = "0123456789abcdef".repeat(3);
+  it("extracts KPO:<token> QR payloads", () => {
+    expect(extractScanToken(`KPO:${hex48}`)).toEqual({ kind: "qr", value: hex48 });
+    expect(extractScanToken(hex48.toUpperCase())).toEqual({ kind: "qr", value: hex48 });
+  });
+  it("extracts ticket codes from manual input or URLs", () => {
+    expect(extractScanToken("kpo-7a4b9c")).toEqual({ kind: "code", value: "KPO-7A4B9C" });
+    expect(extractScanToken("https://kiambuphilharmonic.co.ke/ticket/KPO-7A4B9C")).toEqual({
+      kind: "code",
+      value: "KPO-7A4B9C",
+    });
+  });
+  it("rejects garbage input", () => {
+    expect(extractScanToken("not-a-ticket")).toBeNull();
   });
 });

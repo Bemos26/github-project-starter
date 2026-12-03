@@ -1,35 +1,134 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
+import { CheckCircle2, Clock, RefreshCw } from "lucide-react";
 import { verifyCheckout } from "@/lib/checkout.functions";
+import { formatKes } from "@/lib/concert";
+import { TicketPassCard } from "@/components/TicketPassCard";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/checkout/complete")({
-  validateSearch: (s: Record<string, unknown>) => ({ reference: typeof s["reference"] === "string" ? s["reference"] : "" }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    reference: typeof s["reference"] === "string" ? s["reference"] : "",
+  }),
+  head: () => ({
+    meta: [
+      { title: "Your Tickets — Kiambu Philharmonic Orchestra" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: Complete,
 });
 
 function Complete() {
   const { reference } = Route.useSearch();
   const verify = useServerFn(verifyCheckout);
-  const q = useQuery({ queryKey: ["checkout", reference], queryFn: () => verify({ data: { reference } }), enabled: !!reference, retry: false });
+  const q = useQuery({
+    queryKey: ["checkout", reference],
+    queryFn: () => verify({ data: { reference } }),
+    enabled: !!reference,
+    retry: false,
+    refetchInterval: (query) => {
+      const d = query.state.data;
+      if (d?.found && d.status === "pending") return 3500;
+      return false;
+    },
+  });
+
+  const paidOrder = q.data?.found && q.data.status === "paid" ? q.data : null;
+
   return (
-    <main className="min-h-screen bg-background px-6 py-16 text-foreground">
-      <div className="mx-auto max-w-2xl">
-        <h1 className="font-display text-4xl">Your tickets</h1>
-        {q.isLoading && <p className="mt-6 text-muted-foreground">Confirming your payment…</p>}
-        {(q.isError || (q.data && !q.data.found) || !reference) && <p className="mt-6 text-muted-foreground">We couldn't find that order.</p>}
-        {q.data?.found && q.data.status !== "paid" && <p className="mt-6 text-muted-foreground">Payment not confirmed yet. Refresh in a moment.</p>}
-        {q.data?.found && q.data.status === "paid" && (
-          <ul className="mt-6 space-y-3">
-            {q.data.tickets.map((t) => (
-              <li key={t.ticketCode} className="rounded-lg border border-border bg-card p-4">
-                <p className="font-semibold text-gold">{t.ticketCode}</p>
-                <p className="text-sm text-muted-foreground">{t.tier}</p>
-              </li>
-            ))}
-          </ul>
+    <main className="min-h-screen bg-background px-6 py-12 text-foreground">
+      <div className="mx-auto max-w-3xl">
+        <div className="flex items-center justify-between print:hidden">
+          <Link to="/" className="text-sm text-muted-foreground transition-colors hover:text-gold">
+            ← Back to concert
+          </Link>
+          <span className="font-display text-lg tracking-wide">
+            Kiambu <span className="text-gold">Philharmonic</span>
+          </span>
+        </div>
+
+        <h1 className="mt-8 font-display text-4xl md:text-5xl">Your Tickets</h1>
+
+        {!reference && (
+          <div className="mt-6 rounded-xl border border-border bg-card p-6 text-muted-foreground">
+            Missing payment reference. If you completed payment, check your email or contact
+            support.
+          </div>
         )}
-        <Link to="/" className="mt-10 inline-block text-sm text-muted-foreground hover:text-gold">← Home</Link>
+
+        {reference && q.isLoading && (
+          <div className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-card p-6 text-muted-foreground">
+            <RefreshCw className="h-5 w-5 animate-spin text-gold" />
+            <span>Confirming your Paystack payment…</span>
+          </div>
+        )}
+
+        {reference && (q.isError || (q.data && !q.data.found)) && (
+          <div className="mt-6 rounded-xl border border-border bg-card p-6 text-muted-foreground">
+            We couldn&apos;t find an order for reference{" "}
+            <span className="font-mono text-foreground">{reference}</span>.
+          </div>
+        )}
+
+        {q.data?.found && q.data.status !== "paid" && (
+          <div className="mt-6 space-y-4 rounded-xl border border-border bg-card p-6">
+            <div className="flex items-center gap-3">
+              <Clock className="h-5 w-5 text-gold" />
+              <div>
+                <p className="font-medium">
+                  {q.data.status === "failed"
+                    ? "Payment was not completed"
+                    : "Waiting for payment confirmation"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  If you approved an M-Pesa, Airtel Money, or bank transfer prompt, this page
+                  refreshes automatically.
+                </p>
+              </div>
+            </div>
+            <Button type="button" variant="outline" onClick={() => q.refetch()}>
+              <RefreshCw className="h-4 w-4" /> Check status now
+            </Button>
+          </div>
+        )}
+
+        {paidOrder && (
+          <div className="mt-6 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 print:hidden">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
+                <div>
+                  <p className="font-medium text-foreground">
+                    Payment confirmed for {paidOrder.buyerName}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Total paid: {formatKes(paidOrder.totalKes)}
+                    {paidOrder.paymentMethod
+                      ? ` · via ${paidOrder.paymentMethod.toUpperCase()}`
+                      : ""}{" "}
+                    · Reference <span className="font-mono">{reference}</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              {paidOrder.tickets.map((t) => (
+                <TicketPassCard
+                  key={t.ticketCode}
+                  ticketCode={t.ticketCode}
+                  qrToken={t.qrToken}
+                  tierName={t.tier}
+                  buyerName={paidOrder.buyerName}
+                  event={paidOrder.event}
+                  showDirectLink
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );

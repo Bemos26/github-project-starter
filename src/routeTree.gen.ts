@@ -13,8 +13,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as TicketsRouteImport } from './routes/tickets'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
+import { Route as AuthenticatedVerifyRouteImport } from './routes/_authenticated/verify'
 import { Route as CheckoutCompleteRouteImport } from './routes/checkout/complete'
+import { Route as TicketCodeRouteImport } from './routes/ticket.$code'
 import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack-webhook'
 import { Route as ApiPublicQrTokenRouteImport } from './routes/api/public/qr/$token'
 
@@ -37,14 +40,29 @@ const TicketsRoute = TicketsRouteImport.update({
   path: '/tickets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
   id: '/staff',
   path: '/staff',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVerifyRoute = AuthenticatedVerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const CheckoutCompleteRoute = CheckoutCompleteRouteImport.update({
   id: '/checkout/complete',
   path: '/checkout/complete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TicketCodeRoute = TicketCodeRouteImport.update({
+  id: '/ticket/$code',
+  path: '/ticket/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicPaystackWebhookRoute =
@@ -63,8 +81,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/tickets': typeof TicketsRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/verify': typeof AuthenticatedVerifyRoute
   '/checkout/complete': typeof CheckoutCompleteRoute
+  '/ticket/$code': typeof TicketCodeRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/qr/$token': typeof ApiPublicQrTokenRoute
 }
@@ -72,8 +93,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/tickets': typeof TicketsRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/verify': typeof AuthenticatedVerifyRoute
   '/checkout/complete': typeof CheckoutCompleteRoute
+  '/ticket/$code': typeof TicketCodeRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/qr/$token': typeof ApiPublicQrTokenRoute
 }
@@ -83,8 +107,11 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/tickets': typeof TicketsRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
+  '/_authenticated/verify': typeof AuthenticatedVerifyRoute
   '/checkout/complete': typeof CheckoutCompleteRoute
+  '/ticket/$code': typeof TicketCodeRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/qr/$token': typeof ApiPublicQrTokenRoute
 }
@@ -94,8 +121,11 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/tickets'
+    | '/admin'
     | '/staff'
+    | '/verify'
     | '/checkout/complete'
+    | '/ticket/$code'
     | '/api/public/paystack-webhook'
     | '/api/public/qr/$token'
   fileRoutesByTo: FileRoutesByTo
@@ -103,8 +133,11 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/tickets'
+    | '/admin'
     | '/staff'
+    | '/verify'
     | '/checkout/complete'
+    | '/ticket/$code'
     | '/api/public/paystack-webhook'
     | '/api/public/qr/$token'
   id:
@@ -113,8 +146,11 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/tickets'
+    | '/_authenticated/admin'
     | '/_authenticated/staff'
+    | '/_authenticated/verify'
     | '/checkout/complete'
+    | '/ticket/$code'
     | '/api/public/paystack-webhook'
     | '/api/public/qr/$token'
   fileRoutesById: FileRoutesById
@@ -125,6 +161,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   TicketsRoute: typeof TicketsRoute
   CheckoutCompleteRoute: typeof CheckoutCompleteRoute
+  TicketCodeRoute: typeof TicketCodeRoute
   ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
   ApiPublicQrTokenRoute: typeof ApiPublicQrTokenRoute
 }
@@ -159,6 +196,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TicketsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/staff': {
       id: '/_authenticated/staff'
       path: '/staff'
@@ -166,11 +210,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/verify': {
+      id: '/_authenticated/verify'
+      path: '/verify'
+      fullPath: '/verify'
+      preLoaderRoute: typeof AuthenticatedVerifyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/checkout/complete': {
       id: '/checkout/complete'
       path: '/checkout/complete'
       fullPath: '/checkout/complete'
       preLoaderRoute: typeof CheckoutCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ticket/$code': {
+      id: '/ticket/$code'
+      path: '/ticket/$code'
+      fullPath: '/ticket/$code'
+      preLoaderRoute: typeof TicketCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/paystack-webhook': {
@@ -191,11 +249,15 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
+  AuthenticatedVerifyRoute: typeof AuthenticatedVerifyRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
+  AuthenticatedVerifyRoute: AuthenticatedVerifyRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -207,6 +269,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   TicketsRoute: TicketsRoute,
   CheckoutCompleteRoute: CheckoutCompleteRoute,
+  TicketCodeRoute: TicketCodeRoute,
   ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
   ApiPublicQrTokenRoute: ApiPublicQrTokenRoute,
 }
