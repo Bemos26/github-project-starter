@@ -73,7 +73,7 @@ export const createUsher = createServerFn({ method: "POST" })
 
 export const removeUsher = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ userId: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ userId: z.guid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     if (data.userId === context.userId)
@@ -91,7 +91,7 @@ export const removeUsher = createServerFn({ method: "POST" })
 
 export const resendTicketEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ orderId: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ orderId: z.guid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     const { deliverTicketEmail } = await import("./ticket-email.server");

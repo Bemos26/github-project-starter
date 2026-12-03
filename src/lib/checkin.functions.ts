@@ -83,7 +83,7 @@ export const lookupTicket = createServerFn({ method: "POST" })
 
 export const checkInTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ ticketId: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ ticketId: z.guid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertStaff(context.supabase, context.userId);
 

@@ -2,11 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 const initSchema = z.object({
-  eventId: z.string().uuid(),
+  eventId: z.guid(),
   buyerName: z.string().trim().min(2).max(120),
   buyerEmail: z.string().trim().email().max(200),
   buyerPhone: z.string().trim().max(30).optional(),
-  selections: z.array(z.object({ tierId: z.string().uuid(), quantity: z.number().int().min(0).max(20) })).min(1).max(10),
+  selections: z.array(z.object({ tierId: z.guid(), quantity: z.number().int().min(0).max(20) })).min(1).max(10),
   origin: z.string().max(200),
 });
 

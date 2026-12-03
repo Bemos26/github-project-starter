@@ -117,7 +117,7 @@ export const getAdminDashboard = createServerFn({ method: "GET" })
   });
 
 const eventSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: z.guid().optional(),
   title: z.string().trim().min(2).max(160),
   subtitle: z.string().trim().max(300).nullable().optional(),
   eventDate: z
@@ -166,8 +166,8 @@ export const upsertEvent = createServerFn({ method: "POST" })
   });
 
 const tierSchema = z.object({
-  id: z.string().uuid().optional(),
-  eventId: z.string().uuid(),
+  id: z.guid().optional(),
+  eventId: z.guid(),
   name: z.string().trim().min(1).max(80),
   priceKes: z.number().int().min(0).max(1_000_000),
   perks: z.array(z.string().trim().min(1).max(140)).max(12),
@@ -213,7 +213,7 @@ export const upsertTier = createServerFn({ method: "POST" })
 
 export const deleteTier = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ tierId: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ tierId: z.guid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     const { count } = await context.supabase
