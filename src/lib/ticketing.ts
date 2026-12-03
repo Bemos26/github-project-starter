@@ -1,0 +1,60 @@
+// Client-safe ticketing rules (pricing, capacity, codes, payment method mapping).
+
+export type TierRow = { id: string; name: string; price_kes: number; capacity: number | null; is_active: boolean };
+export type Selection = { tierId: string; quantity: number };
+
+export const MAX_TICKETS_PER_ORDER = 20;
+
+/** Computes the order total from database prices, rejecting inactive tiers and sold-out capacity. */
+export function priceOrder(
+  tiers: TierRow[],
+  selections: Selection[],
+  soldByTier: Record<string, number>,
+): { ok: true; totalKes: number; lines: { tier: TierRow; quantity: number }[] } | { ok: false; error: string } {
+  const merged = new Map<string, number>();
+  for (const s of selections) {
+    if (!Number.isInteger(s.quantity) || s.quantity < 0) return { ok: false, error: "Invalid quantity" };
+    merged.set(s.tierId, (merged.get(s.tierId) ?? 0) + s.quantity);
+  }
+  const lines: { tier: TierRow; quantity: number }[] = [];
+  let count = 0;
+  let totalKes = 0;
+  for (const [tierId, quantity] of merged) {
+    if (quantity === 0) continue;
+    const tier = tiers.find((t) => t.id === tierId);
+    if (!tier || !tier.is_active) return { ok: false, error: "That ticket type is not available" };
+    const sold = soldByTier[tierId] ?? 0;
+    if (tier.capacity !== null && sold + quantity > tier.capacity) {
+      return { ok: false, error: `Only ${Math.max(tier.capacity - sold, 0)} ${tier.name} tickets left` };
+    }
+    count += quantity;
+    totalKes += tier.price_kes * quantity;
+    lines.push({ tier, quantity });
+  }
+  if (count === 0) return { ok: false, error: "Choose at least one ticket" };
+  if (count > MAX_TICKETS_PER_ORDER) return { ok: false, error: `At most ${MAX_TICKETS_PER_ORDER} tickets per order` };
+  return { ok: true, totalKes, lines };
+}
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/** KPO-XXXXXX using unambiguous characters. */
+export function generateTicketCode(randomBytes: Uint8Array = crypto.getRandomValues(new Uint8Array(6))): string {
+  let out = "";
+  for (let i = 0; i < 6; i++) out += CODE_ALPHABET[(randomBytes[i] ?? 0) % CODE_ALPHABET.length];
+  return `KPO-${out}`;
+}
+
+/** Maps a Paystack transaction's channel to our payment_method. */
+export function paymentMethodFrom(channel: string | undefined, bank: string | undefined | null): string {
+  const c = (channel ?? "").toLowerCase();
+  if (c === "mobile_money") return /airtel/i.test(bank ?? "") ? "airtel" : "mpesa";
+  if (c === "bank" || c === "bank_transfer" || c === "dedicated_nuban") return "bank";
+  if (c === "card") return "card";
+  return c || "unknown";
+}
+
+/** Paid only when Paystack says success and amount/currency match the order exactly. */
+export function isValidPayment(tx: { status?: string; amount?: number; currency?: string }, totalKes: number): boolean {
+  return tx.status === "success" && tx.amount === totalKes * 100 && tx.currency === "KES";
+}

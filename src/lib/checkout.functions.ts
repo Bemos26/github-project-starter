@@ -1,0 +1,105 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+const initSchema = z.object({
+  eventId: z.string().uuid(),
+  buyerName: z.string().trim().min(2).max(120),
+  buyerEmail: z.string().trim().email().max(200),
+  buyerPhone: z.string().trim().max(30).optional(),
+  selections: z.array(z.object({ tierId: z.string().uuid(), quantity: z.number().int().min(0).max(20) })).min(1).max(10),
+  origin: z.string().max(200),
+});
+
+const APP_HOSTS = ["spark-and-clone-starter.lovable.app", "kiambuphilharmonic.co.ke", "www.kiambuphilharmonic.co.ke"];
+const PUBLISHED_URL = "https://spark-and-clone-starter.lovable.app";
+
+function returnOrigin(browserOrigin: string): string {
+  if (!URL.canParse(browserOrigin)) return PUBLISHED_URL;
+  const { protocol, hostname, origin } = new URL(browserOrigin);
+  const projectId = process.env["__LOVABLE_PROJECT_ID"] ?? "";
+  const preview = new RegExp(`^id-preview(-[a-z0-9]+)?--${projectId}(\\.[a-z0-9-]+)?\\.lovable\\.app$`);
+  const own = (projectId !== "" && preview.test(hostname)) || hostname === `project--${projectId}.lovable.app` || APP_HOSTS.includes(hostname);
+  return protocol === "https:" && own ? origin : PUBLISHED_URL;
+}
+
+export const initializeCheckout = createServerFn({ method: "POST" })
+  .inputValidator((d) => initSchema.parse(d))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { paystack } = await import("./paystack.server");
+    const { priceOrder, generateTicketCode } = await import("./ticketing");
+
+    const { data: event } = await supabaseAdmin.from("events").select("id, is_active").eq("id", data.eventId).maybeSingle();
+    if (!event?.is_active) return { ok: false as const, error: "This concert is not on sale" };
+
+    const { data: tiers } = await supabaseAdmin
+      .from("ticket_tiers")
+      .select("id, name, price_kes, capacity, is_active")
+      .eq("event_id", data.eventId);
+
+    // Seats held: paid orders, plus pending orders from the last 30 minutes.
+    const holdSince = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const { data: held } = await supabaseAdmin
+      .from("tickets")
+      .select("tier_id, orders!inner(status, created_at)")
+      .eq("event_id", data.eventId)
+      .or(`status.eq.paid,and(status.eq.pending,created_at.gte.${holdSince})`, { referencedTable: "orders" });
+    const sold: Record<string, number> = {};
+    for (const t of held ?? []) sold[t.tier_id] = (sold[t.tier_id] ?? 0) + 1;
+
+    const priced = priceOrder(tiers ?? [], data.selections, sold);
+    if (!priced.ok) return { ok: false as const, error: priced.error };
+
+    const reference = `KPO-${crypto.randomUUID()}`;
+    const { data: order, error: orderErr } = await supabaseAdmin
+      .from("orders")
+      .insert({
+        event_id: data.eventId,
+        buyer_name: data.buyerName,
+        buyer_email: data.buyerEmail.toLowerCase(),
+        buyer_phone: data.buyerPhone || null,
+        total_amount_kes: priced.totalKes,
+        paystack_reference: reference,
+        status: "pending",
+        channel: "online",
+      })
+      .select("id")
+      .single();
+    if (orderErr || !order) throw new Error("Could not create order");
+
+    const rows = priced.lines.flatMap((l) =>
+      Array.from({ length: l.quantity }, () => ({ order_id: order.id, event_id: data.eventId, tier_id: l.tier.id, ticket_code: generateTicketCode() })),
+    );
+    let { error: tErr } = await supabaseAdmin.from("tickets").insert(rows);
+    if (tErr) {
+      // Rare code collision: regenerate once.
+      rows.forEach((r) => (r.ticket_code = generateTicketCode()));
+      ({ error: tErr } = await supabaseAdmin.from("tickets").insert(rows));
+      if (tErr) throw new Error("Could not create tickets");
+    }
+
+    const tx = await paystack<{ authorization_url: string; reference: string }>("transaction/initialize", {
+      method: "POST",
+      body: {
+        email: data.buyerEmail,
+        amount: priced.totalKes * 100,
+        currency: "KES",
+        reference,
+        channels: ["mobile_money", "bank_transfer", "card"],
+        callback_url: `${returnOrigin(data.origin)}/checkout/complete`,
+        metadata: { order_id: order.id },
+      },
+    });
+    return { ok: true as const, authorizationUrl: tx.authorization_url, reference: tx.reference };
+  });
+
+export const verifyCheckout = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ reference: z.string().regex(/^KPO-[0-9a-f-]{36}$/) }).parse(d))
+  .handler(async ({ data }) => {
+    const { confirmPayment } = await import("./paystack.server");
+    const { loadOrderTickets } = await import("./order-view.server");
+    const result = await confirmPayment(data.reference);
+    if (!result.orderId) return { found: false as const };
+    const view = await loadOrderTickets(result.orderId);
+    return { found: true as const, ...view, tickets: result.paid ? view.tickets : [] };
+  });

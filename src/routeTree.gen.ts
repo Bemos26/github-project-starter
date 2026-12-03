@@ -11,6 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TicketsRouteImport } from './routes/tickets'
+import { Route as CheckoutCompleteRouteImport } from './routes/checkout/complete'
+import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack-webhook'
+import { Route as ApiPublicQrTokenRouteImport } from './routes/api/public/qr/$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +25,75 @@ const TicketsRoute = TicketsRouteImport.update({
   path: '/tickets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CheckoutCompleteRoute = CheckoutCompleteRouteImport.update({
+  id: '/checkout/complete',
+  path: '/checkout/complete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPaystackWebhookRoute =
+  ApiPublicPaystackWebhookRouteImport.update({
+    id: '/api/public/paystack-webhook',
+    path: '/api/public/paystack-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicQrTokenRoute = ApiPublicQrTokenRouteImport.update({
+  id: '/api/public/qr/$token',
+  path: '/api/public/qr/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/tickets': typeof TicketsRoute
+  '/checkout/complete': typeof CheckoutCompleteRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
+  '/api/public/qr/$token': typeof ApiPublicQrTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/tickets': typeof TicketsRoute
+  '/checkout/complete': typeof CheckoutCompleteRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
+  '/api/public/qr/$token': typeof ApiPublicQrTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/tickets': typeof TicketsRoute
+  '/checkout/complete': typeof CheckoutCompleteRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
+  '/api/public/qr/$token': typeof ApiPublicQrTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/tickets'
+  fullPaths:
+    | '/'
+    | '/tickets'
+    | '/checkout/complete'
+    | '/api/public/paystack-webhook'
+    | '/api/public/qr/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/tickets'
-  id: '__root__' | '/' | '/tickets'
+  to:
+    | '/'
+    | '/tickets'
+    | '/checkout/complete'
+    | '/api/public/paystack-webhook'
+    | '/api/public/qr/$token'
+  id:
+    | '__root__'
+    | '/'
+    | '/tickets'
+    | '/checkout/complete'
+    | '/api/public/paystack-webhook'
+    | '/api/public/qr/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   TicketsRoute: typeof TicketsRoute
+  CheckoutCompleteRoute: typeof CheckoutCompleteRoute
+  ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
+  ApiPublicQrTokenRoute: typeof ApiPublicQrTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +112,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TicketsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/checkout/complete': {
+      id: '/checkout/complete'
+      path: '/checkout/complete'
+      fullPath: '/checkout/complete'
+      preLoaderRoute: typeof CheckoutCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/paystack-webhook': {
+      id: '/api/public/paystack-webhook'
+      path: '/api/public/paystack-webhook'
+      fullPath: '/api/public/paystack-webhook'
+      preLoaderRoute: typeof ApiPublicPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/qr/$token': {
+      id: '/api/public/qr/$token'
+      path: '/api/public/qr/$token'
+      fullPath: '/api/public/qr/$token'
+      preLoaderRoute: typeof ApiPublicQrTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   TicketsRoute: TicketsRoute,
+  CheckoutCompleteRoute: CheckoutCompleteRoute,
+  ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
+  ApiPublicQrTokenRoute: ApiPublicQrTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

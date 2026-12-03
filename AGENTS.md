@@ -34,3 +34,7 @@ use the editor.
 - Visual direction: dark oxblood concert-hall palette with gold accent, Cormorant Garamond display + Inter body, all as tokens in src/styles.css.
 - Ticketing data lives in Lovable Cloud (events, ticket_tiers, orders, tickets); roles super_admin/usher in user_roles checked via has_role(). Why: RLS keeps orders/tickets staff-only while active events/tiers stay public.
 - Ushers may update only check-in fields on tickets (enforced by a trigger). Why: check-in staff must not alter ticket ownership.
+- Payments: Paystack called directly with PAYSTACK_SECRET_KEY from server code only; confirmPayment() in src/lib/paystack.server.ts is the single place an order becomes paid (re-verifies with Paystack and checks amount = total*100 KES). Why: webhook, redirect and resend paths must agree and stay idempotent.
+- "Edge functions" are TanStack server functions (src/lib/*.functions.ts) plus the signed webhook at /api/public/paystack-webhook. Why: this stack deploys server code with the app.
+- Public sign-up is disabled; staff accounts are created only by super_admin via createUsher. Why: roles must never be self-assigned.
+- Pricing/capacity rules live in src/lib/ticketing.ts with tests in src/test/ticketing.test.ts. Why: totals are computed server-side from DB prices.
