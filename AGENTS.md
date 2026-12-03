@@ -32,3 +32,5 @@ use the editor.
 ## Project rules
 - Concert details and ticket tiers live in src/lib/concert.ts as the single source; pages import from it so details change in one place.
 - Visual direction: dark oxblood concert-hall palette with gold accent, Cormorant Garamond display + Inter body, all as tokens in src/styles.css.
+- Ticketing data lives in Lovable Cloud (events, ticket_tiers, orders, tickets); roles super_admin/usher in user_roles checked via has_role(). Why: RLS keeps orders/tickets staff-only while active events/tiers stay public.
+- Ushers may update only check-in fields on tickets (enforced by a trigger). Why: check-in staff must not alter ticket ownership.
