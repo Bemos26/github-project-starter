@@ -10,6 +10,11 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Staff Sign In — Kiambu Philharmonic Orchestra" },
+      { name: "description", content: "Secure email-link sign-in for Kiambu Philharmonic Orchestra staff." },
+      { property: "og:title", content: "Staff Sign In — Kiambu Philharmonic Orchestra" },
+      { property: "og:description", content: "Secure email-link sign-in for Kiambu Philharmonic Orchestra staff." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

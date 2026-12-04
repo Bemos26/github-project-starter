@@ -9,6 +9,11 @@ export const Route = createFileRoute("/ticket/$code")({
   head: () => ({
     meta: [
       { title: "Concert Pass — Kiambu Philharmonic Orchestra" },
+      { name: "description", content: "View your digital concert pass for Kiambu Philharmonic Orchestra." },
+      { property: "og:title", content: "Concert Pass — Kiambu Philharmonic Orchestra" },
+      { property: "og:description", content: "View your digital concert pass for Kiambu Philharmonic Orchestra." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

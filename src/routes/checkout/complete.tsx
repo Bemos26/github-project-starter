@@ -14,6 +14,11 @@ export const Route = createFileRoute("/checkout/complete")({
   head: () => ({
     meta: [
       { title: "Your Tickets — Kiambu Philharmonic Orchestra" },
+      { name: "description", content: "Confirm your payment and view your Kiambu Philharmonic Orchestra tickets." },
+      { property: "og:title", content: "Your Tickets — Kiambu Philharmonic Orchestra" },
+      { property: "og:description", content: "Confirm your payment and view your Kiambu Philharmonic Orchestra tickets." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

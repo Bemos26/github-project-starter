@@ -31,6 +31,11 @@ export const Route = createFileRoute("/_authenticated/verify")({
   head: () => ({
     meta: [
       { title: "Gate QR Scanner — Kiambu Philharmonic Orchestra" },
+      { name: "description", content: "Verify concert tickets and check in Kiambu Philharmonic Orchestra guests." },
+      { property: "og:title", content: "Gate QR Scanner — Kiambu Philharmonic Orchestra" },
+      { property: "og:description", content: "Verify concert tickets and check in Kiambu Philharmonic Orchestra guests." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

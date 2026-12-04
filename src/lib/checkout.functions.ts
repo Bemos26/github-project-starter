@@ -84,6 +84,8 @@ export const initializeCheckout = createServerFn({ method: "POST" })
         email: data.buyerEmail,
         amount: priced.totalKes * 100,
         currency: "KES",
+        // Test-mode split; shares and fee bearer are configured in Paystack.
+        split_code: "SPL_bLkUT3fibf",
         reference,
         channels: ["mobile_money", "bank_transfer", "card"],
         callback_url: `${returnOrigin(data.origin)}/checkout/complete`,

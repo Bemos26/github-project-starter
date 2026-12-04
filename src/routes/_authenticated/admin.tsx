@@ -47,6 +47,11 @@ export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
       { title: "Super Admin — Kiambu Philharmonic Orchestra" },
+      { name: "description", content: "Manage Kiambu Philharmonic Orchestra concerts, ticket sales and staff." },
+      { property: "og:title", content: "Super Admin — Kiambu Philharmonic Orchestra" },
+      { property: "og:description", content: "Manage Kiambu Philharmonic Orchestra concerts, ticket sales and staff." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

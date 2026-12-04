@@ -11,6 +11,11 @@ export const Route = createFileRoute("/_authenticated/staff")({
   head: () => ({
     meta: [
       { title: "Staff Portal — Kiambu Philharmonic Orchestra" },
+      { name: "description", content: "Authorized staff access to Kiambu Philharmonic Orchestra box office and check-in." },
+      { property: "og:title", content: "Staff Portal — Kiambu Philharmonic Orchestra" },
+      { property: "og:description", content: "Authorized staff access to Kiambu Philharmonic Orchestra box office and check-in." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
