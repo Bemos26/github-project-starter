@@ -18,10 +18,7 @@ function publicKey(): string {
   return key;
 }
 
-function intasendBaseUrl(secKey: string, pubKey?: string): string {
-  if (secKey.startsWith("ISSecretKey_test_") || pubKey?.startsWith("ISPubKey_test_")) {
-    return "https://sandbox.intasend.com/api/v1";
-  }
+function intasendBaseUrl(): string {
   return "https://api.intasend.com/api/v1";
 }
 
@@ -73,14 +70,12 @@ export async function createIntasendCheckout(input: {
   redirectUrl: string;
   apiRef: string;
 }): Promise<{ url: string; checkoutId: string | null }> {
-  const secKey = secretKey();
   const pubKey = publicKey();
   const normalizedPhone = normalizePhoneForIntasend(input.phoneNumber);
 
-  const res = await fetch(`${intasendBaseUrl(secKey, pubKey)}/checkout/`, {
+  const res = await fetch(`${intasendBaseUrl()}/checkout/`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${secKey}`,
       "X-IntaSend-Public-API-Key": pubKey,
       "Content-Type": "application/json",
     },
@@ -133,7 +128,7 @@ export async function fetchIntasendPaymentStatus(params: {
     throw new Error("Missing IntaSend invoice_id or checkout_id");
   }
 
-  const res = await fetch(`${intasendBaseUrl(secKey)}/payment/status/`, {
+  const res = await fetch(`${intasendBaseUrl()}/payment/status/`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${secKey}`,
