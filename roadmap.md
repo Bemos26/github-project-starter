@@ -20,7 +20,7 @@ IntaSend migration preparation:
 - [ ] Account for Benson's 6% of gross and owner-paid fees; reconcile whole-shilling paybill payouts without silently losing fractional balances
 - [ ] Configure payout access and payment notices in IntaSend; confirm available-balance and payout-fee requirements before enabling automatic transfers
 - [x] Record Benson's bank and account number privately; do not put financial destination details in source code
-- [ ] Confirm the bank account's registered holder name before enabling bank withdrawals
+- [x] Record the user-confirmed registered bank account-holder name privately; bank payouts are not yet configured
 - [ ] Add an isolated low-value test option after checking provider minimums; do not reduce public concert ticket prices
 - [ ] Complete one buyer-authorized real purchase and verify tickets, email, owner payout and retained commission
 
