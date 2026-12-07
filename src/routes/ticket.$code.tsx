@@ -28,6 +28,10 @@ function TicketByCodePage() {
     queryKey: ["public-ticket", code],
     queryFn: () => fetchTicket({ data: { ticketCode: code } }),
     retry: false,
+    refetchInterval: (query) => {
+      const ticket = query.state.data;
+      return ticket?.found && ticket.orderStatus === "pending" ? 3500 : false;
+    },
   });
 
   return (
