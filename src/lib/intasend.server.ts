@@ -171,12 +171,13 @@ export async function confirmIntasendOrder(
 ): Promise<{ paid: boolean; orderId: string | null }> {
   if (!invoice.api_ref) return { paid: false, orderId: null };
 
-  const { data: order } = await supabaseAdmin
+  const { data: order, error } = await supabaseAdmin
     .from("orders")
     .select("id, status, total_amount_kes, email_sent_at")
     .eq("paystack_reference", invoice.api_ref)
     .maybeSingle();
 
+  if (error) throw new Error("Could not look up the order for this IntaSend payment");
   if (!order) return { paid: false, orderId: null };
 
   if (order.status !== "paid") {
@@ -229,12 +230,13 @@ export async function verifyIntasendCheckout(params: {
   checkoutId?: string | undefined;
   signature?: string | undefined;
 }): Promise<{ paid: boolean; orderId: string | null }> {
-  const { data: order } = await supabaseAdmin
+  const { data: order, error } = await supabaseAdmin
     .from("orders")
     .select("id, status, email_sent_at")
     .eq("paystack_reference", params.reference)
     .maybeSingle();
 
+  if (error) throw new Error("Could not look up the order for this IntaSend payment");
   if (!order) return { paid: false, orderId: null };
 
   if (order.status === "paid") {

@@ -91,10 +91,24 @@ function Complete() {
           </div>
         )}
 
-        {reference && (q.isError || (q.data && !q.data.found)) && (
+        {reference && q.isError && (
+          <div className="mt-6 rounded-xl border border-border bg-card p-6 text-muted-foreground">
+            We couldn&apos;t verify this payment right now. Your payment may still have gone
+            through. Please check again, or contact support with reference{" "}
+            <span className="font-mono text-foreground">{reference}</span>.
+            <div className="mt-4">
+              <Button type="button" variant="outline" onClick={() => q.refetch()}>
+                <RefreshCw className="h-4 w-4" /> Check again
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {reference && q.data && !q.data.found && (
           <div className="mt-6 rounded-xl border border-border bg-card p-6 text-muted-foreground">
             We couldn&apos;t find an order for reference{" "}
-            <span className="font-mono text-foreground">{reference}</span>.
+            <span className="font-mono text-foreground">{reference}</span>. Your payment may still
+            have gone through. Please contact support and include this reference.
           </div>
         )}
 
