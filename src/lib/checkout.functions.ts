@@ -103,18 +103,25 @@ export const initializeCheckout = createServerFn({ method: "POST" })
 
     const host = returnOrigin(data.origin);
     const { firstName, lastName } = splitFullName(data.buyerName);
-    const checkout = await createIntasendCheckout({
-      amountKes: priced.totalKes,
-      email: data.buyerEmail.toLowerCase(),
-      firstName,
-      lastName,
-      phoneNumber: data.buyerPhone || undefined,
-      host,
-      redirectUrl: `${host}/checkout/complete?reference=${encodeURIComponent(reference)}`,
-      apiRef: reference,
-    });
+    try {
+      const checkout = await createIntasendCheckout({
+        amountKes: priced.totalKes,
+        email: data.buyerEmail.toLowerCase(),
+        firstName,
+        lastName,
+        phoneNumber: data.buyerPhone || undefined,
+        host,
+        redirectUrl: `${host}/checkout/complete?reference=${encodeURIComponent(reference)}`,
+        apiRef: reference,
+      });
 
-    return { ok: true as const, authorizationUrl: checkout.url, reference };
+      return { ok: true as const, authorizationUrl: checkout.url, reference };
+    } catch (err) {
+      return {
+        ok: false as const,
+        error: err instanceof Error ? err.message : "Could not start IntaSend checkout",
+      };
+    }
   });
 
 const verifySchema = z.object({

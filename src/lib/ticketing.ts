@@ -87,6 +87,17 @@ export function splitFullName(fullName: string): { firstName: string; lastName: 
   return { firstName, lastName };
 }
 
+/** Normalizes Kenyan/international phone numbers into IntaSend digits-only format (e.g. 254712345678). */
+export function normalizePhoneForIntasend(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const digits = raw.replace(/[^\d]/g, "");
+  if (!digits) return undefined;
+  if (/^0[17]\d{8}$/.test(digits)) return `254${digits.slice(1)}`;
+  if (/^[17]\d{8}$/.test(digits)) return `254${digits}`;
+  if (digits.length >= 8 && digits.length <= 15) return digits;
+  return undefined;
+}
+
 /** Paid only when verified payment state is complete/success and minor amount/currency match the order exactly. */
 export function isValidPayment(
   tx: { status?: string; amount?: number; currency?: string },

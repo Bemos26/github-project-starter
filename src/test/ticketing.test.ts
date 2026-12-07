@@ -6,6 +6,7 @@ import {
   isValidPayment,
   extractScanToken,
   splitFullName,
+  normalizePhoneForIntasend,
 } from "@/lib/ticketing";
 import { calculateSettlement } from "@/lib/payout-math";
 
@@ -50,6 +51,12 @@ describe("ticket codes and payments", () => {
       lastName: "Wanjiku Kamau",
     });
     expect(splitFullName("Benson")).toEqual({ firstName: "Benson", lastName: "Benson" });
+  });
+  it("normalizes Kenyan phone numbers for IntaSend", () => {
+    expect(normalizePhoneForIntasend("0712 345 678")).toBe("254712345678");
+    expect(normalizePhoneForIntasend("+254 712-345-678")).toBe("254712345678");
+    expect(normalizePhoneForIntasend("0110 123 456")).toBe("254110123456");
+    expect(normalizePhoneForIntasend("")).toBeUndefined();
   });
   it("requires exact amount in KES cents", () => {
     expect(isValidPayment({ status: "COMPLETE", amount: 150000, currency: "KES" }, 1500)).toBe(

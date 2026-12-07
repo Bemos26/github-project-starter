@@ -1,21 +1,53 @@
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { verifiedInvoiceSchema, type VerifiedIntasendInvoice } from "./intasend-webhook";
-import { paymentMethodFrom } from "./ticketing";
+import { normalizePhoneForIntasend, paymentMethodFrom } from "./ticketing";
 import { deliverTicketEmail } from "./ticket-email.server";
 
-const INTASEND_BASE_URL = "https://api.intasend.com/api/v1";
-
 function secretKey(): string {
-  const key = process.env["INTASEND_SECRET_KEY"];
+  const key = process.env["INTASEND_SECRET_KEY"]?.trim();
   if (!key) throw new Error("IntaSend secret key is not configured");
   return key;
 }
 
 function publicKey(): string {
-  const key = process.env["INTASEND_PUBLIC_KEY"] || process.env["VITE_INTASEND_PUBLIC_KEY"];
+  const key = (
+    process.env["INTASEND_PUBLIC_KEY"] || process.env["VITE_INTASEND_PUBLIC_KEY"]
+  )?.trim();
   if (!key) throw new Error("IntaSend public key is not configured");
   return key;
+}
+
+function intasendBaseUrl(secKey: string, pubKey?: string): string {
+  if (secKey.startsWith("ISSecretKey_test_") || pubKey?.startsWith("ISPubKey_test_")) {
+    return "https://sandbox.intasend.com/api/v1";
+  }
+  return "https://api.intasend.com/api/v1";
+}
+
+function formatIntasendError(status: number, payload: unknown): string {
+  if (!payload || typeof payload !== "object") {
+    return `Could not start IntaSend checkout (HTTP ${status})`;
+  }
+  const obj = payload as Record<string, unknown>;
+  if (typeof obj["detail"] === "string" && obj["detail"]) {
+    return `IntaSend checkout failed (${status}): ${obj["detail"]}`;
+  }
+  if (typeof obj["message"] === "string" && obj["message"]) {
+    return `IntaSend checkout failed (${status}): ${obj["message"]}`;
+  }
+  const parts: string[] = [];
+  for (const [field, val] of Object.entries(obj)) {
+    if (Array.isArray(val) && val.length > 0) {
+      parts.push(`${field}: ${val.map(String).join(", ")}`);
+    } else if (typeof val === "string" && val) {
+      parts.push(`${field}: ${val}`);
+    }
+  }
+  if (parts.length > 0) {
+    return `IntaSend checkout failed (${status}): ${parts.join("; ")}`;
+  }
+  return `Could not start IntaSend checkout (HTTP ${status})`;
 }
 
 export function parseVerifiedInvoicePayload(payload: unknown): VerifiedIntasendInvoice {
@@ -34,20 +66,25 @@ export async function createIntasendCheckout(input: {
   redirectUrl: string;
   apiRef: string;
 }): Promise<{ url: string; checkoutId: string | null }> {
-  const res = await fetch(`${INTASEND_BASE_URL}/checkout/`, {
+  const secKey = secretKey();
+  const pubKey = publicKey();
+  const normalizedPhone = normalizePhoneForIntasend(input.phoneNumber);
+
+  const res = await fetch(`${intasendBaseUrl(secKey, pubKey)}/checkout/`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${secretKey()}`,
+      Authorization: `Bearer ${secKey}`,
+      "X-IntaSend-Public-API-Key": pubKey,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      public_key: publicKey(),
+      public_key: pubKey,
       amount: input.amountKes,
       currency: "KES",
       email: input.email,
       first_name: input.firstName,
       last_name: input.lastName,
-      ...(input.phoneNumber ? { phone_number: input.phoneNumber } : {}),
+      ...(normalizedPhone ? { phone_number: normalizedPhone } : {}),
       host: input.host,
       redirect_url: input.redirectUrl,
       api_ref: input.apiRef,
@@ -63,10 +100,9 @@ export async function createIntasendCheckout(input: {
   } | null;
 
   if (!res.ok || !payload?.url) {
-    console.error(
-      `IntaSend checkout failed [${res.status}]: ${payload?.detail ?? payload?.message ?? "no body"}`,
-    );
-    throw new Error("Could not start IntaSend checkout");
+    const reason = formatIntasendError(res.status, payload);
+    console.error(reason);
+    throw new Error(reason);
   }
 
   return {
@@ -80,6 +116,7 @@ export async function fetchIntasendPaymentStatus(params: {
   checkoutId?: string | undefined;
   signature?: string | undefined;
 }): Promise<VerifiedIntasendInvoice> {
+  const secKey = secretKey();
   const body: Record<string, string> = {};
   if (params.invoiceId) body["invoice_id"] = params.invoiceId;
   if (params.checkoutId) body["checkout_id"] = params.checkoutId;
@@ -89,10 +126,10 @@ export async function fetchIntasendPaymentStatus(params: {
     throw new Error("Missing IntaSend invoice_id or checkout_id");
   }
 
-  const res = await fetch(`${INTASEND_BASE_URL}/payment/status/`, {
+  const res = await fetch(`${intasendBaseUrl(secKey)}/payment/status/`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${secretKey()}`,
+      Authorization: `Bearer ${secKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
