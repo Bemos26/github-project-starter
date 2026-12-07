@@ -57,6 +57,7 @@ function Complete() {
     refetchInterval: (query) => {
       const d = query.state.data;
       if (d?.found && d.status === "pending") return 3500;
+      if (d?.found && d.status === "failed" && query.state.dataUpdateCount < 60) return 10_000;
       return false;
     },
   });
@@ -119,12 +120,12 @@ function Complete() {
               <div>
                 <p className="font-medium">
                   {q.data.status === "failed"
-                    ? "Payment was not completed"
+                    ? "Payment is not confirmed yet"
                     : "Waiting for payment confirmation"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  If you approved an M-Pesa, Airtel Money, or bank transfer prompt, this page
-                  refreshes automatically.
+                  If M-Pesa deducted the money, do not pay again. We are checking the payment
+                  status; if it remains unconfirmed, contact support with the reference below.
                 </p>
               </div>
             </div>

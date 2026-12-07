@@ -253,20 +253,22 @@ export async function verifyIntasendCheckout(params: {
   // Check if webhook has already recorded a verified COMPLETE invoice for this order reference.
   const { data: inbox } = await supabaseAdmin
     .from("intasend_collection_inbox")
-    .select("api_ref, state, currency, value_minor, provider")
+    .select("invoice_id, api_ref, state, currency, value_minor, provider")
     .eq("api_ref", params.reference)
     .order("verified_at", { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  if (inbox && inbox.state === "COMPLETE") {
-    return confirmIntasendOrder({
-      api_ref: inbox.api_ref,
-      state: inbox.state,
-      currency: inbox.currency,
-      value: Number(inbox.value_minor),
-      provider: inbox.provider,
-    });
+  if (inbox) {
+    try {
+      // Re-read IntaSend's current invoice state rather than treating an earlier
+      // failure notice as final; M-Pesa confirmation can arrive after the notice.
+      const invoice = await fetchIntasendPaymentStatus({ invoiceId: inbox.invoice_id });
+      await saveVerifiedIntasendInvoice(invoice);
+      if (invoice.api_ref === params.reference) return confirmIntasendOrder(invoice);
+    } catch (e) {
+      console.error("IntaSend invoice refresh failed", e);
+    }
   }
 
   // Fallback when buyer lands on redirect before webhook arrives.
