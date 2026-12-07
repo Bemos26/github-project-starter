@@ -25,6 +25,13 @@ function intasendBaseUrl(secKey: string, pubKey?: string): string {
   return "https://api.intasend.com/api/v1";
 }
 
+function formatErrorValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(formatErrorValue).join(", ");
+  if (value !== null && typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
 function formatIntasendError(status: number, payload: unknown): string {
   if (!payload || typeof payload !== "object") {
     return `Could not start IntaSend checkout (HTTP ${status})`;
@@ -38,10 +45,10 @@ function formatIntasendError(status: number, payload: unknown): string {
   }
   const parts: string[] = [];
   for (const [field, val] of Object.entries(obj)) {
-    if (Array.isArray(val) && val.length > 0) {
-      parts.push(`${field}: ${val.map(String).join(", ")}`);
-    } else if (typeof val === "string" && val) {
-      parts.push(`${field}: ${val}`);
+    if ((Array.isArray(val) && val.length > 0) || (typeof val === "string" && val)) {
+      parts.push(`${field}: ${formatErrorValue(val)}`);
+    } else if (val !== null && typeof val === "object" && !Array.isArray(val)) {
+      parts.push(`${field}: ${formatErrorValue(val)}`);
     }
   }
   if (parts.length > 0) {
