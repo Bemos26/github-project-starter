@@ -51,6 +51,46 @@ export type Database = {
         }
         Relationships: []
       }
+      intasend_collection_inbox: {
+        Row: {
+          api_ref: string | null
+          charges_minor: number
+          clearing_status: string | null
+          currency: string
+          invoice_id: string
+          net_amount_minor: number
+          provider: string | null
+          state: string
+          value_minor: number
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_ref?: string | null
+          charges_minor: number
+          clearing_status?: string | null
+          currency: string
+          invoice_id: string
+          net_amount_minor: number
+          provider?: string | null
+          state: string
+          value_minor: number
+          verified_at?: string
+        }
+        Update: {
+          api_ref?: string | null
+          charges_minor?: number
+          clearing_status?: string | null
+          currency?: string
+          invoice_id?: string
+          net_amount_minor?: number
+          provider?: string | null
+          state?: string
+          value_minor?: number
+          verified_at?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           buyer_email: string

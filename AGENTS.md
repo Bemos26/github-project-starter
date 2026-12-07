@@ -40,3 +40,4 @@ use the editor.
 - Public sign-up is disabled; staff accounts are created only by super_admin via createUsher. Why: roles must never be self-assigned.
 - Pricing/capacity rules live in src/lib/ticketing.ts with tests in src/test/ticketing.test.ts. Why: totals are computed server-side from DB prices.
 - Staff sign in only by emailed link (invite on creation, then signInWithOtp shouldCreateUser:false at /auth); no passwords. Why: ushers should never create or manage passwords.
+- IntaSend collection notices enter a server-only inbox after challenge validation and an independent invoice-status API read; this intake does not fulfill orders or send payouts until the migration is enabled. Why: payment setup must not activate real sales or transfers before settlement access is confirmed.

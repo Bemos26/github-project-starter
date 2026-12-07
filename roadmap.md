@@ -11,6 +11,7 @@ Built and verified:
 - [x] Check-in screen (/verify) with already-checked-in handling
 
 IntaSend migration preparation:
+- [ ] Set up the IntaSend collection webhook and confirm configuration steps; receiver and verified-invoice inbox implemented, deployment and shared challenge pending; automatic transfers remain disabled
 - [x] Record owner paybill and account, preserving the leading zero
 - [x] Confirm automatic owner payouts after each confirmed sale, without manual approval
 - [x] Confirm user wants small real-payment tests with live credentials; no real charge or transfer initiated

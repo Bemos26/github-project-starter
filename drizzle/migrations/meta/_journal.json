@@ -15,6 +15,13 @@
       "when": 1796291535451,
       "tag": "0001_orders_payment_fields_staff_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796651316974,
+      "tag": "0002_intasend_verified_collection_inbox",
+      "breakpoints": true
     }
   ]
 }
