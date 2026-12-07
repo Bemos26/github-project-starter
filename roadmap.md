@@ -10,12 +10,18 @@ Built and verified:
 - [x] Admin screen: invite/remove ushers, resend ticket email, order + ticket list
 - [x] Check-in screen (/verify) with already-checked-in handling
 
-Waiting on the user:
-- [ ] Confirm the Paystack split gives Benson 6%, owner 94%, with owner bearing all fees; complete a new test payment and inspect its split in Paystack
-- [ ] Paystack account verification — blocks live money; until then only test keys work
-- [ ] Paste the payment-notice address in the Paystack dashboard:
-      https://kiambuphilharmonic.co.ke/api/public/paystack-webhook
-- [ ] When live: swap PAYSTACK_SECRET_KEY for the live key and configure the live-mode split code, then one small real purchase
+IntaSend migration preparation:
+- [x] Record owner paybill and account, preserving the leading zero
+- [x] Confirm automatic owner payouts after each confirmed sale, without manual approval
+- [x] Confirm user wants small real-payment tests with live credentials; no real charge or transfer initiated
+- [x] Check provider rules: built-in percentage splits apply after collection fees/reserves, so they cannot alone preserve Benson's 6% of gross with owner-paid fees
+- [ ] Replace checkout and payment verification while preserving historical Paystack orders
+- [ ] Add verified IntaSend payment notices and duplicate-safe automatic owner payouts after funds become available
+- [ ] Account for Benson's 6% of gross and owner-paid fees; reconcile whole-shilling paybill payouts without silently losing fractional balances
+- [ ] Configure payout access and payment notices in IntaSend; confirm available-balance and payout-fee requirements before enabling automatic transfers
+- [ ] Collect Benson's bank payout details before enabling his bank withdrawals
+- [ ] Add an isolated low-value test option after checking provider minimums; do not reduce public concert ticket prices
+- [ ] Complete one buyer-authorized real purchase and verify tickets, email, owner payout and retained commission
 
 Optional hardening:
 - [ ] Database-level capacity guard so two buyers hitting the last seats at the same
