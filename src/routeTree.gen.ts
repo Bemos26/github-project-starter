@@ -19,7 +19,6 @@ import { Route as AuthenticatedVerifyRouteImport } from './routes/_authenticated
 import { Route as CheckoutCompleteRouteImport } from './routes/checkout/complete'
 import { Route as TicketCodeRouteImport } from './routes/ticket.$code'
 import { Route as ApiPublicIntasendWebhookRouteImport } from './routes/api/public/intasend-webhook'
-import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack-webhook'
 import { Route as ApiPublicQrTokenRouteImport } from './routes/api/public/qr/$token'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -73,12 +72,6 @@ const ApiPublicIntasendWebhookRoute =
     path: '/api/public/intasend-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicPaystackWebhookRoute =
-  ApiPublicPaystackWebhookRouteImport.update({
-    id: '/api/public/paystack-webhook',
-    path: '/api/public/paystack-webhook',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicQrTokenRoute = ApiPublicQrTokenRouteImport.update({
   id: '/api/public/qr/$token',
   path: '/api/public/qr/$token',
@@ -101,7 +94,6 @@ export interface FileRoutesByFullPath {
   '/checkout/complete': typeof CheckoutCompleteRoute
   '/ticket/$code': typeof TicketCodeRoute
   '/api/public/intasend-webhook': typeof ApiPublicIntasendWebhookRoute
-  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/qr/$token': typeof ApiPublicQrTokenRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -115,7 +107,6 @@ export interface FileRoutesByTo {
   '/checkout/complete': typeof CheckoutCompleteRoute
   '/ticket/$code': typeof TicketCodeRoute
   '/api/public/intasend-webhook': typeof ApiPublicIntasendWebhookRoute
-  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/qr/$token': typeof ApiPublicQrTokenRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -131,7 +122,6 @@ export interface FileRoutesById {
   '/checkout/complete': typeof CheckoutCompleteRoute
   '/ticket/$code': typeof TicketCodeRoute
   '/api/public/intasend-webhook': typeof ApiPublicIntasendWebhookRoute
-  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/qr/$token': typeof ApiPublicQrTokenRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -147,7 +137,6 @@ export interface FileRouteTypes {
     | '/checkout/complete'
     | '/ticket/$code'
     | '/api/public/intasend-webhook'
-    | '/api/public/paystack-webhook'
     | '/api/public/qr/$token'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
@@ -161,7 +150,6 @@ export interface FileRouteTypes {
     | '/checkout/complete'
     | '/ticket/$code'
     | '/api/public/intasend-webhook'
-    | '/api/public/paystack-webhook'
     | '/api/public/qr/$token'
     | '/lovable/email/transactional/preview'
   id:
@@ -176,7 +164,6 @@ export interface FileRouteTypes {
     | '/checkout/complete'
     | '/ticket/$code'
     | '/api/public/intasend-webhook'
-    | '/api/public/paystack-webhook'
     | '/api/public/qr/$token'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
@@ -189,7 +176,6 @@ export interface RootRouteChildren {
   CheckoutCompleteRoute: typeof CheckoutCompleteRoute
   TicketCodeRoute: typeof TicketCodeRoute
   ApiPublicIntasendWebhookRoute: typeof ApiPublicIntasendWebhookRoute
-  ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
   ApiPublicQrTokenRoute: typeof ApiPublicQrTokenRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -266,13 +252,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIntasendWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/paystack-webhook': {
-      id: '/api/public/paystack-webhook'
-      path: '/api/public/paystack-webhook'
-      fullPath: '/api/public/paystack-webhook'
-      preLoaderRoute: typeof ApiPublicPaystackWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/qr/$token': {
       id: '/api/public/qr/$token'
       path: '/api/public/qr/$token'
@@ -313,7 +292,6 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutCompleteRoute: CheckoutCompleteRoute,
   TicketCodeRoute: TicketCodeRoute,
   ApiPublicIntasendWebhookRoute: ApiPublicIntasendWebhookRoute,
-  ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
   ApiPublicQrTokenRoute: ApiPublicQrTokenRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }

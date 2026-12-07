@@ -5,7 +5,9 @@ import {
   paymentMethodFrom,
   isValidPayment,
   extractScanToken,
+  splitFullName,
 } from "@/lib/ticketing";
+import { calculateSettlement } from "@/lib/payout-math";
 
 const tiers = [
   { id: "s", name: "Student", price_kes: 800, capacity: null, is_active: true },
@@ -35,14 +37,40 @@ describe("priceOrder", () => {
 
 describe("ticket codes and payments", () => {
   it("codes look like KPO-XXXXXX", () => expect(generateTicketCode()).toMatch(/^KPO-[A-Z2-9]{6}$/));
-  it("maps channels", () => {
+  it("maps channels and IntaSend providers", () => {
     expect(paymentMethodFrom("mobile_money", "M-PESA")).toBe("mpesa");
-    expect(paymentMethodFrom("mobile_money", "Airtel Money")).toBe("airtel");
-    expect(paymentMethodFrom("bank_transfer", null)).toBe("bank");
+    expect(paymentMethodFrom("M-PESA", null)).toBe("mpesa");
+    expect(paymentMethodFrom("AIRTEL", null)).toBe("airtel");
+    expect(paymentMethodFrom("PESALINK", null)).toBe("bank");
+    expect(paymentMethodFrom("CARD-PAYMENT", null)).toBe("card");
+  });
+  it("splits full names safely", () => {
+    expect(splitFullName("Jane Wanjiku Kamau")).toEqual({
+      firstName: "Jane",
+      lastName: "Wanjiku Kamau",
+    });
+    expect(splitFullName("Benson")).toEqual({ firstName: "Benson", lastName: "Benson" });
   });
   it("requires exact amount in KES cents", () => {
-    expect(isValidPayment({ status: "success", amount: 150000, currency: "KES" }, 1500)).toBe(true);
+    expect(isValidPayment({ status: "COMPLETE", amount: 150000, currency: "KES" }, 1500)).toBe(
+      true,
+    );
     expect(isValidPayment({ status: "success", amount: 1500, currency: "KES" }, 1500)).toBe(false);
+  });
+});
+
+describe("calculateSettlement", () => {
+  it("calculates 6% of gross commission, deducts charges from owner share, and carries fractional remainder", () => {
+    const first = calculateSettlement(100000, 3055, 0); // KES 1000 gross, KES 30.55 fee
+    expect(first.commissionMinor).toBe(6000); // KES 60.00 (6% of gross)
+    expect(first.ownerNetMinor).toBe(90945); // KES 909.45
+    expect(first.paybillWholeShillings).toBe(909);
+    expect(first.paybillPayoutMinor).toBe(90900);
+    expect(first.nextRemainderMinor).toBe(45);
+
+    const second = calculateSettlement(100000, 3045, first.nextRemainderMinor); // KES 909.55 + 0.45 = 910.00
+    expect(second.paybillWholeShillings).toBe(910);
+    expect(second.nextRemainderMinor).toBe(0);
   });
 });
 

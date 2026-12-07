@@ -319,13 +319,13 @@ function Tickets() {
                 >
                   <Lock className="h-4 w-4" />
                   {checkoutMutation.isPending
-                    ? "Connecting to Paystack…"
+                    ? "Connecting to IntaSend…"
                     : `Pay ${formatKes(totalKes)}`}
                 </Button>
 
                 <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
                   <ShieldCheck className="h-3.5 w-3.5 text-gold" />
-                  M-Pesa, Airtel Money, PesaLink Bank & Card via Paystack
+                  M-Pesa, Airtel Money, PesaLink Bank &amp; Card via IntaSend
                 </p>
               </div>
             </div>

@@ -60,24 +60,44 @@ export function generateTicketCode(
   return `KPO-${out}`;
 }
 
-/** Maps a Paystack transaction's channel to our payment_method. */
+/** Maps a payment provider or channel string to our normalized payment_method. */
 export function paymentMethodFrom(
   channel: string | undefined,
   bank: string | undefined | null,
 ): string {
   const c = (channel ?? "").toLowerCase();
+  const b = (bank ?? "").toLowerCase();
+  if (c.includes("mpesa") || c.includes("m-pesa") || b.includes("mpesa") || b.includes("m-pesa")) {
+    return "mpesa";
+  }
+  if (c.includes("airtel") || b.includes("airtel")) return "airtel";
   if (c === "mobile_money") return /airtel/i.test(bank ?? "") ? "airtel" : "mpesa";
-  if (c === "bank" || c === "bank_transfer" || c === "dedicated_nuban") return "bank";
-  if (c === "card") return "card";
+  if (c.includes("pesalink") || c === "bank" || c === "bank_transfer" || c === "dedicated_nuban") {
+    return "bank";
+  }
+  if (c.includes("card")) return "card";
   return c || "unknown";
 }
 
-/** Paid only when Paystack says success and amount/currency match the order exactly. */
+/** Splits a buyer full name into first and last names for checkout forms. */
+export function splitFullName(fullName: string): { firstName: string; lastName: string } {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  const firstName = parts[0] ?? "Guest";
+  const lastName = parts.slice(1).join(" ") || firstName;
+  return { firstName, lastName };
+}
+
+/** Paid only when verified payment state is complete/success and minor amount/currency match the order exactly. */
 export function isValidPayment(
   tx: { status?: string; amount?: number; currency?: string },
   totalKes: number,
 ): boolean {
-  return tx.status === "success" && tx.amount === totalKes * 100 && tx.currency === "KES";
+  const status = (tx.status ?? "").toLowerCase();
+  return (
+    (status === "success" || status === "complete") &&
+    tx.amount === totalKes * 100 &&
+    tx.currency === "KES"
+  );
 }
 
 export type ParsedScan = { kind: "qr"; value: string } | { kind: "code"; value: string } | null;

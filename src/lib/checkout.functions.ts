@@ -6,19 +6,31 @@ const initSchema = z.object({
   buyerName: z.string().trim().min(2).max(120),
   buyerEmail: z.string().trim().email().max(200),
   buyerPhone: z.string().trim().max(30).optional(),
-  selections: z.array(z.object({ tierId: z.guid(), quantity: z.number().int().min(0).max(20) })).min(1).max(10),
+  selections: z
+    .array(z.object({ tierId: z.guid(), quantity: z.number().int().min(0).max(20) }))
+    .min(1)
+    .max(10),
   origin: z.string().max(200),
 });
 
-const APP_HOSTS = ["spark-and-clone-starter.lovable.app", "kiambuphilharmonic.co.ke", "www.kiambuphilharmonic.co.ke"];
+const APP_HOSTS = [
+  "spark-and-clone-starter.lovable.app",
+  "kiambuphilharmonic.co.ke",
+  "www.kiambuphilharmonic.co.ke",
+];
 const PUBLISHED_URL = "https://spark-and-clone-starter.lovable.app";
 
 function returnOrigin(browserOrigin: string): string {
   if (!URL.canParse(browserOrigin)) return PUBLISHED_URL;
   const { protocol, hostname, origin } = new URL(browserOrigin);
   const projectId = process.env["__LOVABLE_PROJECT_ID"] ?? "";
-  const preview = new RegExp(`^id-preview(-[a-z0-9]+)?--${projectId}(\\.[a-z0-9-]+)?\\.lovable\\.app$`);
-  const own = (projectId !== "" && preview.test(hostname)) || hostname === `project--${projectId}.lovable.app` || APP_HOSTS.includes(hostname);
+  const preview = new RegExp(
+    `^id-preview(-[a-z0-9]+)?--${projectId}(\\.[a-z0-9-]+)?\\.lovable\\.app$`,
+  );
+  const own =
+    (projectId !== "" && preview.test(hostname)) ||
+    hostname === `project--${projectId}.lovable.app` ||
+    APP_HOSTS.includes(hostname);
   return protocol === "https:" && own ? origin : PUBLISHED_URL;
 }
 
@@ -26,10 +38,14 @@ export const initializeCheckout = createServerFn({ method: "POST" })
   .inputValidator((d) => initSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { paystack } = await import("./paystack.server");
-    const { priceOrder, generateTicketCode } = await import("./ticketing");
+    const { createIntasendCheckout } = await import("./intasend.server");
+    const { priceOrder, generateTicketCode, splitFullName } = await import("./ticketing");
 
-    const { data: event } = await supabaseAdmin.from("events").select("id, is_active").eq("id", data.eventId).maybeSingle();
+    const { data: event } = await supabaseAdmin
+      .from("events")
+      .select("id, is_active")
+      .eq("id", data.eventId)
+      .maybeSingle();
     if (!event?.is_active) return { ok: false as const, error: "This concert is not on sale" };
 
     const { data: tiers } = await supabaseAdmin
@@ -43,7 +59,9 @@ export const initializeCheckout = createServerFn({ method: "POST" })
       .from("tickets")
       .select("tier_id, orders!inner(status, created_at)")
       .eq("event_id", data.eventId)
-      .or(`status.eq.paid,and(status.eq.pending,created_at.gte.${holdSince})`, { referencedTable: "orders" });
+      .or(`status.eq.paid,and(status.eq.pending,created_at.gte.${holdSince})`, {
+        referencedTable: "orders",
+      });
     const sold: Record<string, number> = {};
     for (const t of held ?? []) sold[t.tier_id] = (sold[t.tier_id] ?? 0) + 1;
 
@@ -68,7 +86,12 @@ export const initializeCheckout = createServerFn({ method: "POST" })
     if (orderErr || !order) throw new Error("Could not create order");
 
     const rows = priced.lines.flatMap((l) =>
-      Array.from({ length: l.quantity }, () => ({ order_id: order.id, event_id: data.eventId, tier_id: l.tier.id, ticket_code: generateTicketCode() })),
+      Array.from({ length: l.quantity }, () => ({
+        order_id: order.id,
+        event_id: data.eventId,
+        tier_id: l.tier.id,
+        ticket_code: generateTicketCode(),
+      })),
     );
     let { error: tErr } = await supabaseAdmin.from("tickets").insert(rows);
     if (tErr) {
@@ -78,29 +101,40 @@ export const initializeCheckout = createServerFn({ method: "POST" })
       if (tErr) throw new Error("Could not create tickets");
     }
 
-    const tx = await paystack<{ authorization_url: string; reference: string }>("transaction/initialize", {
-      method: "POST",
-      body: {
-        email: data.buyerEmail,
-        amount: priced.totalKes * 100,
-        currency: "KES",
-        // Test-mode split; shares and fee bearer are configured in Paystack.
-        split_code: "SPL_bLkUT3fibf",
-        reference,
-        channels: ["mobile_money", "bank_transfer", "card"],
-        callback_url: `${returnOrigin(data.origin)}/checkout/complete`,
-        metadata: { order_id: order.id },
-      },
+    const host = returnOrigin(data.origin);
+    const { firstName, lastName } = splitFullName(data.buyerName);
+    const checkout = await createIntasendCheckout({
+      amountKes: priced.totalKes,
+      email: data.buyerEmail.toLowerCase(),
+      firstName,
+      lastName,
+      phoneNumber: data.buyerPhone || undefined,
+      host,
+      redirectUrl: `${host}/checkout/complete?reference=${encodeURIComponent(reference)}`,
+      apiRef: reference,
     });
-    return { ok: true as const, authorizationUrl: tx.authorization_url, reference: tx.reference };
+
+    return { ok: true as const, authorizationUrl: checkout.url, reference };
   });
 
+const verifySchema = z.object({
+  reference: z.string().regex(/^KPO-[0-9a-f-]{36}$/),
+  trackingId: z.string().trim().max(120).optional(),
+  checkoutId: z.string().trim().max(120).optional(),
+  signature: z.string().trim().max(256).optional(),
+});
+
 export const verifyCheckout = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ reference: z.string().regex(/^KPO-[0-9a-f-]{36}$/) }).parse(d))
+  .inputValidator((d) => verifySchema.parse(d))
   .handler(async ({ data }) => {
-    const { confirmPayment } = await import("./paystack.server");
+    const { verifyIntasendCheckout } = await import("./intasend.server");
     const { loadOrderTickets } = await import("./order-view.server");
-    const result = await confirmPayment(data.reference);
+    const result = await verifyIntasendCheckout({
+      reference: data.reference,
+      trackingId: data.trackingId,
+      checkoutId: data.checkoutId,
+      signature: data.signature,
+    });
     if (!result.orderId) return { found: false as const };
     const view = await loadOrderTickets(result.orderId);
     return { found: true as const, ...view, tickets: result.paid ? view.tickets : [] };

@@ -47,9 +47,15 @@ export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
       { title: "Super Admin — Kiambu Philharmonic Orchestra" },
-      { name: "description", content: "Manage Kiambu Philharmonic Orchestra concerts, ticket sales and staff." },
+      {
+        name: "description",
+        content: "Manage Kiambu Philharmonic Orchestra concerts, ticket sales and staff.",
+      },
       { property: "og:title", content: "Super Admin — Kiambu Philharmonic Orchestra" },
-      { property: "og:description", content: "Manage Kiambu Philharmonic Orchestra concerts, ticket sales and staff." },
+      {
+        property: "og:description",
+        content: "Manage Kiambu Philharmonic Orchestra concerts, ticket sales and staff.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -462,7 +468,7 @@ function AdminDashboard() {
                 <div>
                   <CardTitle>Orders &amp; Issued Tickets</CardTitle>
                   <CardDescription>
-                    Search by buyer name, email, phone, Paystack ref, or KPO ticket code.
+                    Search by buyer name, email, phone, order ref, or KPO ticket code.
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">

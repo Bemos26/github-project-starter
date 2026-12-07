@@ -8,15 +8,28 @@ import { TicketPassCard } from "@/components/TicketPassCard";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/checkout/complete")({
-  validateSearch: (s: Record<string, unknown>) => ({
-    reference: typeof s["reference"] === "string" ? s["reference"] : "",
-  }),
+  validateSearch: (s: Record<string, unknown>) => {
+    const rawRef = typeof s["reference"] === "string" ? s["reference"] : "";
+    const matchedRef = /^(KPO-[0-9a-f-]{36})/.exec(rawRef)?.[1] ?? rawRef;
+    return {
+      reference: matchedRef,
+      tracking_id: typeof s["tracking_id"] === "string" ? s["tracking_id"] : undefined,
+      checkout_id: typeof s["checkout_id"] === "string" ? s["checkout_id"] : undefined,
+      signature: typeof s["signature"] === "string" ? s["signature"] : undefined,
+    };
+  },
   head: () => ({
     meta: [
       { title: "Your Tickets — Kiambu Philharmonic Orchestra" },
-      { name: "description", content: "Confirm your payment and view your Kiambu Philharmonic Orchestra tickets." },
+      {
+        name: "description",
+        content: "Confirm your payment and view your Kiambu Philharmonic Orchestra tickets.",
+      },
       { property: "og:title", content: "Your Tickets — Kiambu Philharmonic Orchestra" },
-      { property: "og:description", content: "Confirm your payment and view your Kiambu Philharmonic Orchestra tickets." },
+      {
+        property: "og:description",
+        content: "Confirm your payment and view your Kiambu Philharmonic Orchestra tickets.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -26,11 +39,19 @@ export const Route = createFileRoute("/checkout/complete")({
 });
 
 function Complete() {
-  const { reference } = Route.useSearch();
+  const { reference, tracking_id, checkout_id, signature } = Route.useSearch();
   const verify = useServerFn(verifyCheckout);
   const q = useQuery({
-    queryKey: ["checkout", reference],
-    queryFn: () => verify({ data: { reference } }),
+    queryKey: ["checkout", reference, tracking_id, checkout_id],
+    queryFn: () =>
+      verify({
+        data: {
+          reference,
+          trackingId: tracking_id,
+          checkoutId: checkout_id,
+          signature,
+        },
+      }),
     enabled: !!reference,
     retry: false,
     refetchInterval: (query) => {
@@ -66,7 +87,7 @@ function Complete() {
         {reference && q.isLoading && (
           <div className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-card p-6 text-muted-foreground">
             <RefreshCw className="h-5 w-5 animate-spin text-gold" />
-            <span>Confirming your Paystack payment…</span>
+            <span>Confirming your payment…</span>
           </div>
         )}
 
