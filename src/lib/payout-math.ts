@@ -9,7 +9,7 @@ export type SettlementBreakdown = {
 };
 
 /**
- * Computes Benson's 6% gross commission (owner bears collection fees) and
+ * Computes commission from the net settled amount after collection fees and
  * reconciles whole-shilling M-Pesa Paybill payouts without dropping fractional cents.
  */
 export function calculateSettlement(
@@ -24,8 +24,10 @@ export function calculateSettlement(
     throw new Error("Invalid carried remainder");
   }
 
-  const commissionMinor = Math.round(grossMinor * 0.06);
-  const ownerNetMinor = grossMinor - chargesMinor - commissionMinor;
+  if (chargesMinor > grossMinor) throw new Error("Charges exceed gross amount");
+  const settledMinor = grossMinor - chargesMinor;
+  const commissionMinor = Math.round(settledMinor * 0.06);
+  const ownerNetMinor = settledMinor - commissionMinor;
   const distributableMinor = ownerNetMinor + carriedRemainderMinor;
   const paybillWholeShillings = distributableMinor > 0 ? Math.floor(distributableMinor / 100) : 0;
   const paybillPayoutMinor = paybillWholeShillings * 100;

@@ -67,17 +67,23 @@ describe("ticket codes and payments", () => {
 });
 
 describe("calculateSettlement", () => {
-  it("calculates 6% of gross commission, deducts charges from owner share, and carries fractional remainder", () => {
+  it("splits the after-fees settlement 6% to Benson and the remaining 94% to the owner", () => {
     const first = calculateSettlement(100000, 3055, 0); // KES 1000 gross, KES 30.55 fee
-    expect(first.commissionMinor).toBe(6000); // KES 60.00 (6% of gross)
-    expect(first.ownerNetMinor).toBe(90945); // KES 909.45
-    expect(first.paybillWholeShillings).toBe(909);
-    expect(first.paybillPayoutMinor).toBe(90900);
-    expect(first.nextRemainderMinor).toBe(45);
-
-    const second = calculateSettlement(100000, 3045, first.nextRemainderMinor); // KES 909.55 + 0.45 = 910.00
-    expect(second.paybillWholeShillings).toBe(910);
+    expect(first.commissionMinor).toBe(5817);
+    expect(first.ownerNetMinor).toBe(91128);
+    expect(first.commissionMinor + first.ownerNetMinor).toBe(96945);
+  });
+  it("carries fractional owner balances for whole-shilling paybill payouts", () => {
+    const first = calculateSettlement(100000, 3055);
+    expect(first.paybillWholeShillings).toBe(911);
+    expect(first.paybillPayoutMinor).toBe(91100);
+    expect(first.nextRemainderMinor).toBe(28);
+    const second = calculateSettlement(100000, 3055, 72);
+    expect(second.paybillWholeShillings).toBe(912);
     expect(second.nextRemainderMinor).toBe(0);
+  });
+  it("rejects collection fees larger than the collected amount", () => {
+    expect(() => calculateSettlement(1000, 1001)).toThrow("Charges exceed gross amount");
   });
 });
 
