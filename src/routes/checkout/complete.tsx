@@ -4,20 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Clock, RefreshCw } from "lucide-react";
 import { verifyCheckout } from "@/lib/checkout.functions";
 import { formatKes } from "@/lib/concert";
+import { REFERENCE_PATTERN, parseCompleteSearch } from "@/lib/checkout-search";
 import { TicketPassCard } from "@/components/TicketPassCard";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/checkout/complete")({
-  validateSearch: (s: Record<string, unknown>) => {
-    const rawRef = typeof s["reference"] === "string" ? s["reference"] : "";
-    const matchedRef = /^(KPO-[0-9a-f-]{36})/.exec(rawRef)?.[1] ?? rawRef;
-    return {
-      reference: matchedRef,
-      tracking_id: typeof s["tracking_id"] === "string" ? s["tracking_id"] : undefined,
-      checkout_id: typeof s["checkout_id"] === "string" ? s["checkout_id"] : undefined,
-      signature: typeof s["signature"] === "string" ? s["signature"] : undefined,
-    };
-  },
+  validateSearch: (s: Record<string, unknown>) => parseCompleteSearch(s),
   head: () => ({
     meta: [
       { title: "Your Tickets — Kiambu Philharmonic Orchestra" },
@@ -41,6 +33,7 @@ export const Route = createFileRoute("/checkout/complete")({
 function Complete() {
   const { reference, tracking_id, checkout_id, signature } = Route.useSearch();
   const verify = useServerFn(verifyCheckout);
+  const validReference = REFERENCE_PATTERN.test(reference);
   const q = useQuery({
     queryKey: ["checkout", reference, tracking_id, checkout_id],
     queryFn: () =>
@@ -52,8 +45,9 @@ function Complete() {
           signature,
         },
       }),
-    enabled: !!reference,
-    retry: false,
+    enabled: validReference,
+    retry: 2,
+    retryDelay: 1500,
     refetchInterval: (query) => {
       const d = query.state.data;
       if (d?.found && d.status === "pending") return 3500;
@@ -78,21 +72,21 @@ function Complete() {
 
         <h1 className="mt-8 font-display text-4xl md:text-5xl">Your Tickets</h1>
 
-        {!reference && (
+        {!validReference && (
           <div className="mt-6 rounded-xl border border-border bg-card p-6 text-muted-foreground">
             Missing payment reference. If you completed payment, check your email or contact
             support.
           </div>
         )}
 
-        {reference && q.isLoading && (
+        {validReference && q.isLoading && (
           <div className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-card p-6 text-muted-foreground">
             <RefreshCw className="h-5 w-5 animate-spin text-gold" />
             <span>Confirming your payment…</span>
           </div>
         )}
 
-        {reference && q.isError && (
+        {validReference && q.isError && !q.data && (
           <div className="mt-6 rounded-xl border border-border bg-card p-6 text-muted-foreground">
             We couldn&apos;t verify this payment right now. Your payment may still have gone
             through. Please check again, or contact support with reference{" "}
@@ -105,7 +99,7 @@ function Complete() {
           </div>
         )}
 
-        {reference && q.data && !q.data.found && (
+        {validReference && q.data && !q.data.found && (
           <div className="mt-6 rounded-xl border border-border bg-card p-6 text-muted-foreground">
             We couldn&apos;t find an order for reference{" "}
             <span className="font-mono text-foreground">{reference}</span>. Your payment may still

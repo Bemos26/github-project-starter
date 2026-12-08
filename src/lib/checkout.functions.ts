@@ -124,11 +124,14 @@ export const initializeCheckout = createServerFn({ method: "POST" })
     }
   });
 
+// Extra redirect parameters from IntaSend are hints only. A malformed or oversized one must never
+// block verification, so each is dropped (not rejected) when it doesn't fit.
+const hint = (max: number) => z.string().trim().max(max).optional().catch(undefined);
 const verifySchema = z.object({
   reference: z.string().regex(/^KPO-[0-9a-f-]{36}$/),
-  trackingId: z.string().trim().max(120).optional(),
-  checkoutId: z.string().trim().max(120).optional(),
-  signature: z.string().trim().max(256).optional(),
+  trackingId: hint(120),
+  checkoutId: hint(120),
+  signature: hint(2048),
 });
 
 export const verifyCheckout = createServerFn({ method: "POST" })
@@ -136,13 +139,34 @@ export const verifyCheckout = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { verifyIntasendCheckout } = await import("./intasend.server");
     const { loadOrderTickets } = await import("./order-view.server");
-    const result = await verifyIntasendCheckout({
-      reference: data.reference,
-      trackingId: data.trackingId,
-      checkoutId: data.checkoutId,
-      signature: data.signature,
-    });
-    if (!result.orderId) return { found: false as const };
-    const view = await loadOrderTickets(result.orderId);
-    return { found: true as const, ...view, tickets: result.paid ? view.tickets : [] };
+    try {
+      const result = await verifyIntasendCheckout({
+        reference: data.reference,
+        trackingId: data.trackingId,
+        checkoutId: data.checkoutId,
+        signature: data.signature,
+      });
+      if (!result.orderId) return { found: false as const };
+      const view = await loadOrderTickets(result.orderId);
+      return { found: true as const, ...view, tickets: result.paid ? view.tickets : [] };
+    } catch (e) {
+      // Never surface a server error to a buyer who may already have paid: fall back to the order's
+      // stored state. A paid order still shows its tickets; anything else shows "waiting" and the
+      // page retries. This never marks an order paid by itself.
+      console.error("verifyCheckout failed", { reference: data.reference, error: e });
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: order } = await supabaseAdmin
+          .from("orders")
+          .select("id, status")
+          .eq("paystack_reference", data.reference)
+          .maybeSingle();
+        if (!order) return { found: false as const };
+        const view = await loadOrderTickets(order.id);
+        return { found: true as const, ...view, tickets: view.status === "paid" ? view.tickets : [] };
+      } catch (inner) {
+        console.error("verifyCheckout fallback failed", { reference: data.reference, error: inner });
+        throw inner;
+      }
+    }
   });

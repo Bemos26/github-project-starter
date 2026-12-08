@@ -267,9 +267,11 @@ export async function verifyIntasendCheckout(params: {
       // failure notice as final; M-Pesa confirmation can arrive after the notice.
       const invoice = await fetchIntasendPaymentStatus({ invoiceId: inbox.invoice_id });
       await saveVerifiedIntasendInvoice(invoice);
-      if (invoice.api_ref === params.reference) return confirmIntasendOrder(invoice);
+      if (invoice.api_ref === params.reference) return await confirmIntasendOrder(invoice);
     } catch (e) {
-      console.error("IntaSend invoice refresh failed", e);
+      // Logged and treated as "not confirmed yet": the confirmation page keeps polling, so a
+      // transient failure retries instead of showing the buyer an error. Never reports paid.
+      console.error("IntaSend invoice refresh failed", { reference: params.reference, error: e });
     }
   }
 
@@ -283,10 +285,10 @@ export async function verifyIntasendCheckout(params: {
       });
       await saveVerifiedIntasendInvoice(invoice);
       if (invoice.api_ref === params.reference) {
-        return confirmIntasendOrder(invoice);
+        return await confirmIntasendOrder(invoice);
       }
     } catch (e) {
-      console.error("IntaSend redirect status verification failed", e);
+      console.error("IntaSend redirect status verification failed", { reference: params.reference, error: e });
     }
   }
 

@@ -24,5 +24,7 @@ Payment health check (2026-12-08):
 - [x] Stop confirmation from returning success when the order payment-status write fails; regression tests cover retry behavior
 - [x] Owner confirmed Student tier remains KES 10 for testing until launch
 
+- [x] Fix "We couldn't verify this payment" shown after a successful payment: verification no longer throws to the buyer on transient failures (falls back to stored order state and keeps polling), IntaSend return-URL parameters are parsed tolerantly (including glued `?tracking_id=` values), and the page keeps showing already-loaded tickets
+
 Optional hardening:
 - [ ] Database-level capacity guard so two buyers hitting the last seats at the same instant cannot both get through (today the check happens in the server function)
