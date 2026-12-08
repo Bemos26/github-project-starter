@@ -8,6 +8,7 @@ import { formatEventDate, formatKes } from "../lib/concert";
 import { getPublicCatalog } from "../lib/events.functions";
 import { initializeCheckout, startHostedCheckout } from "../lib/checkout.functions";
 import { openIntasendPopup } from "@/lib/intasend-inline";
+import { PaymentWindowHint } from "@/components/PaymentWindowHint";
 import { MAX_TICKETS_PER_ORDER } from "../lib/ticketing";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -365,6 +366,7 @@ function Tickets() {
           </form>
         )}
       </div>
+      <PaymentWindowHint />
     </main>
   );
 }

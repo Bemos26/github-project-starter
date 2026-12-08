@@ -28,5 +28,7 @@ Payment health check (2026-12-08):
 
 - [x] IntaSend pop-up checkout (intasend-inlinejs-sdk 4.0.0, bundled): opens over our page instead of redirecting to IntaSend's two-panel page; falls back to the hosted checkout if the pop-up cannot load; reuses the same pending order if the buyer closes and retries. Confirm on the live site that the pop-up does not show the merchant name.
 
+- [x] Payment pop-up hint: while IntaSend's pop-up is open, a note says to enter the M-Pesa number and leave Amount and Reference as they are (side note on large screens, brief bottom note on phones/tablets); hidden when the pop-up is closed. Still ask IntaSend support to hide Reference / lock Amount, and to prefill the phone number.
+
 Optional hardening:
 - [ ] Database-level capacity guard so two buyers hitting the last seats at the same instant cannot both get through (today the check happens in the server function)
