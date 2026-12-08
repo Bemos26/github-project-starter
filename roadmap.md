@@ -11,6 +11,7 @@ Built and verified:
 - [x] Check-in screen (/verify) with camera QR scanner and already-checked-in handling
 - [x] Commission (6% of net settled amount after collection fees, owner receives remaining 94%) & whole-shilling paybill remainder math (`src/lib/payout-math.ts`)
 - [x] Invite kiambuphilharmonic@gmail.com and grant super_admin access
+- [x] Floating "Need help?" WhatsApp widget (bottom-right, public pages only) opening chat with +254704329054 with prefilled topic and order reference (`src/components/HelpWidget.tsx`, number in `src/lib/concert.ts`)
 
 Remaining payment verification (payouts are manual by owner's choice):
 - [x] Configure `INTASEND_WEBHOOK_CHALLENGE`; live webhook rejects invalid challenges; verified COMPLETE invoices and two paid KES 10 orders exist

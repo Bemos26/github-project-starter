@@ -6,6 +6,9 @@ export const concert = {
   venue: "Venue to be confirmed, Kiambu",
 };
 
+/** Support contact shown in the floating help widget. Digits only, with country code. */
+export const supportWhatsApp = "254704329054";
+
 export type TicketTier = { id: string; name: string; price: number; perks: string[] };
 
 export const tiers: TicketTier[] = [
