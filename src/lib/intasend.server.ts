@@ -18,6 +18,12 @@ function publicKey(): string {
   return key;
 }
 
+/** Publishable key + environment for the browser pop-up SDK. The publishable key is designed to be public. */
+export function intasendPublicConfig(): { publishableKey: string; live: boolean } {
+  const key = publicKey();
+  return { publishableKey: key, live: key.includes("_live_") };
+}
+
 function intasendBaseUrl(): string {
   return "https://api.intasend.com/api/v1";
 }

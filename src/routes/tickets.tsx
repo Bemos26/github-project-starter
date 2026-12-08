@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Calendar, Clock, Lock, MapPin, Minus, Plus, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { formatEventDate, formatKes } from "../lib/concert";
 import { getPublicCatalog } from "../lib/events.functions";
-import { initializeCheckout } from "../lib/checkout.functions";
+import { initializeCheckout, startHostedCheckout } from "../lib/checkout.functions";
+import { openIntasendPopup } from "@/lib/intasend-inline";
 import { MAX_TICKETS_PER_ORDER } from "../lib/ticketing";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,10 +35,16 @@ export const Route = createFileRoute("/tickets")({
   component: Tickets,
 });
 
+type CheckoutStart = Awaited<ReturnType<typeof initializeCheckout>>;
+type InlineCheckout = Extract<CheckoutStart, { ok: true; mode: "inline" }>;
+
 function Tickets() {
   const { tier: preselectedTier } = Route.useSearch();
   const fetchCatalog = useServerFn(getPublicCatalog);
   const startCheckout = useServerFn(initializeCheckout);
+  const startHosted = useServerFn(startHostedCheckout);
+  // Reuse the same pending order if the buyer closes the pop-up and presses Pay again unchanged.
+  const pendingRef = useRef<{ key: string; res: InlineCheckout } | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["public-catalog"],
@@ -98,21 +105,47 @@ function Tickets() {
     mutationFn: async () => {
       if (!activeEvent) throw new Error("No active concert found.");
       if (selectedLines.length === 0) throw new Error("Please select at least one ticket.");
+      const selections = selectedLines.map((l) => ({ tierId: l.tierId, quantity: l.quantity }));
+      const key = JSON.stringify([activeEvent.id, buyerName.trim(), buyerEmail.trim(), buyerPhone.trim(), selections]);
+      if (pendingRef.current?.key === key) return pendingRef.current.res;
       const res = await startCheckout({
         data: {
           eventId: activeEvent.id,
           buyerName: buyerName.trim(),
           buyerEmail: buyerEmail.trim(),
           buyerPhone: buyerPhone.trim() || undefined,
-          selections: selectedLines.map((l) => ({ tierId: l.tierId, quantity: l.quantity })),
+          selections,
           origin: window.location.origin,
+          mode: "inline",
         },
       });
       if (!res.ok) throw new Error(res.error);
+      if (res.mode === "inline") pendingRef.current = { key, res };
       return res;
     },
-    onSuccess: (res) => {
-      window.location.href = res.authorizationUrl;
+    onSuccess: async (res) => {
+      if (res.mode === "hosted") {
+        window.location.href = res.authorizationUrl;
+        return;
+      }
+      try {
+        await openIntasendPopup({
+          publishableKey: res.publishableKey,
+          live: res.live,
+          reference: res.reference,
+          totalKes: res.totalKes,
+          redirectUrl: res.redirectUrl,
+          buyerName: buyerName.trim(),
+          buyerEmail: buyerEmail.trim(),
+          buyerPhone: buyerPhone.trim() || undefined,
+          onFailed: () => toast.error("The payment didn't go through. You can try again."),
+        });
+      } catch {
+        // The pop-up could not load: continue on IntaSend's full-page checkout instead.
+        const hosted = await startHosted({ data: { reference: res.reference, origin: window.location.origin } });
+        if (hosted.ok) window.location.href = hosted.authorizationUrl;
+        else toast.error(hosted.error);
+      }
     },
     onError: (err) => {
       toast.error(

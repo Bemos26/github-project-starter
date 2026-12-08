@@ -26,5 +26,7 @@ Payment health check (2026-12-08):
 
 - [x] Fix "We couldn't verify this payment" shown after a successful payment: verification no longer throws to the buyer on transient failures (falls back to stored order state and keeps polling), IntaSend return-URL parameters are parsed tolerantly (including glued `?tracking_id=` values), and the page keeps showing already-loaded tickets
 
+- [x] IntaSend pop-up checkout (intasend-inlinejs-sdk 4.0.0, bundled): opens over our page instead of redirecting to IntaSend's two-panel page; falls back to the hosted checkout if the pop-up cannot load; reuses the same pending order if the buyer closes and retries. Confirm on the live site that the pop-up does not show the merchant name.
+
 Optional hardening:
 - [ ] Database-level capacity guard so two buyers hitting the last seats at the same instant cannot both get through (today the check happens in the server function)

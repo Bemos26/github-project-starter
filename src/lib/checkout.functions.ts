@@ -11,6 +11,8 @@ const initSchema = z.object({
     .min(1)
     .max(10),
   origin: z.string().max(200),
+  // "inline" opens IntaSend's pop-up on our page; "hosted" redirects to IntaSend's full page.
+  mode: z.enum(["inline", "hosted"]).optional(),
 });
 
 const APP_HOSTS = [
@@ -102,6 +104,25 @@ export const initializeCheckout = createServerFn({ method: "POST" })
     }
 
     const host = returnOrigin(data.origin);
+    const redirectUrl = `${host}/checkout/complete?reference=${encodeURIComponent(reference)}`;
+
+    if (data.mode === "inline") {
+      try {
+        const { intasendPublicConfig } = await import("./intasend.server");
+        return {
+          ok: true as const,
+          mode: "inline" as const,
+          reference,
+          totalKes: priced.totalKes,
+          redirectUrl,
+          ...intasendPublicConfig(),
+        };
+      } catch (err) {
+        // Pop-up not possible (e.g. key missing): fall through to the hosted checkout.
+        console.error("Inline checkout unavailable, using hosted checkout", err);
+      }
+    }
+
     const { firstName, lastName } = splitFullName(data.buyerName);
     try {
       const checkout = await createIntasendCheckout({
@@ -111,16 +132,55 @@ export const initializeCheckout = createServerFn({ method: "POST" })
         lastName,
         phoneNumber: data.buyerPhone || undefined,
         host,
-        redirectUrl: `${host}/checkout/complete?reference=${encodeURIComponent(reference)}`,
+        redirectUrl,
         apiRef: reference,
       });
 
-      return { ok: true as const, authorizationUrl: checkout.url, reference };
+      return { ok: true as const, mode: "hosted" as const, authorizationUrl: checkout.url, reference };
     } catch (err) {
       return {
         ok: false as const,
         error: err instanceof Error ? err.message : "Could not start IntaSend checkout",
       };
+    }
+  });
+
+const hostedSchema = z.object({
+  reference: z.string().regex(/^KPO-[0-9a-f-]{36}$/),
+  origin: z.string().max(200),
+});
+
+/** Fallback when the pop-up cannot load: create the full-page checkout for an existing pending order. */
+export const startHostedCheckout = createServerFn({ method: "POST" })
+  .inputValidator((d) => hostedSchema.parse(d))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { createIntasendCheckout } = await import("./intasend.server");
+    const { splitFullName } = await import("./ticketing");
+    const { data: order } = await supabaseAdmin
+      .from("orders")
+      .select("id, status, buyer_name, buyer_email, buyer_phone, total_amount_kes")
+      .eq("paystack_reference", data.reference)
+      .maybeSingle();
+    if (!order || order.status !== "pending") {
+      return { ok: false as const, error: "This order can no longer be paid. Please start again." };
+    }
+    const host = returnOrigin(data.origin);
+    const { firstName, lastName } = splitFullName(order.buyer_name);
+    try {
+      const checkout = await createIntasendCheckout({
+        amountKes: order.total_amount_kes,
+        email: order.buyer_email,
+        firstName,
+        lastName,
+        phoneNumber: order.buyer_phone || undefined,
+        host,
+        redirectUrl: `${host}/checkout/complete?reference=${encodeURIComponent(data.reference)}`,
+        apiRef: data.reference,
+      });
+      return { ok: true as const, authorizationUrl: checkout.url };
+    } catch (err) {
+      return { ok: false as const, error: err instanceof Error ? err.message : "Could not start IntaSend checkout" };
     }
   });
 

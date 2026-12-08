@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Clock, RefreshCw } from "lucide-react";
 import { verifyCheckout } from "@/lib/checkout.functions";
 import { formatKes } from "@/lib/concert";
-import { REFERENCE_PATTERN, parseCompleteSearch } from "@/lib/checkout-search";
+import { REFERENCE_PATTERN, parseCompleteSearch, readCheckoutHints } from "@/lib/checkout-search";
 import { TicketPassCard } from "@/components/TicketPassCard";
 import { Button } from "@/components/ui/button";
 
@@ -34,15 +34,18 @@ function Complete() {
   const { reference, tracking_id, checkout_id, signature } = Route.useSearch();
   const verify = useServerFn(verifyCheckout);
   const validReference = REFERENCE_PATTERN.test(reference);
+  const stored = validReference ? readCheckoutHints(reference) : {};
+  const checkoutId = checkout_id ?? stored.checkoutId;
+  const checkoutSignature = signature ?? stored.signature;
   const q = useQuery({
-    queryKey: ["checkout", reference, tracking_id, checkout_id],
+    queryKey: ["checkout", reference, tracking_id, checkoutId],
     queryFn: () =>
       verify({
         data: {
           reference,
           trackingId: tracking_id,
-          checkoutId: checkout_id,
-          signature,
+          checkoutId,
+          signature: checkoutSignature,
         },
       }),
     enabled: validReference,
