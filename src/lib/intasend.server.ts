@@ -183,11 +183,12 @@ export async function confirmIntasendOrder(
   if (order.status !== "paid") {
     if (invoice.state === "FAILED" || invoice.state === "CANCELED") {
       const nextStatus = invoice.state === "CANCELED" ? "cancelled" : "failed";
-      await supabaseAdmin
+      const { error: statusError } = await supabaseAdmin
         .from("orders")
         .update({ status: nextStatus })
         .eq("id", order.id)
         .eq("status", "pending");
+      if (statusError) throw new Error("Could not record the IntaSend payment status");
       return { paid: false, orderId: order.id };
     }
 
@@ -199,7 +200,7 @@ export async function confirmIntasendOrder(
       return { paid: false, orderId: order.id };
     }
 
-    await supabaseAdmin
+    const { error: paymentError } = await supabaseAdmin
       .from("orders")
       .update({
         status: "paid",
@@ -210,6 +211,7 @@ export async function confirmIntasendOrder(
       })
       .eq("id", order.id)
       .neq("status", "paid");
+    if (paymentError) throw new Error("Could not record the confirmed IntaSend payment");
   }
 
   if (!order.email_sent_at) {

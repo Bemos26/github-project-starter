@@ -12,9 +12,15 @@ Built and verified:
 - [x] Commission (6% gross, owner-paid fees) & whole-shilling paybill remainder math (`src/lib/payout-math.ts`)
 
 Remaining before automatic payouts & live verification:
-- [ ] Configure `INTASEND_WEBHOOK_CHALLENGE` in Lovable Secrets and register `https://kiambuphilharmonic.co.ke/api/public/intasend-webhook` in IntaSend Dashboard → Settings → Webhooks
+- [x] Configure `INTASEND_WEBHOOK_CHALLENGE`; live webhook rejects invalid challenges; verified COMPLETE invoices and two paid KES 10 orders exist
+- [ ] Independently confirm webhook registration in IntaSend (stored verified invoices alone do not prove a notice arrived rather than redirect verification)
 - [ ] Add payout ledger table (in Lovable) + destination Secrets (`INTASEND_OWNER_PAYBILL`, `INTASEND_OWNER_ACCOUNT`, `INTASEND_COMMISSION_BANK_CODE`, `INTASEND_COMMISSION_ACCOUNT`, `INTASEND_COMMISSION_NAME`) and wire `POST /api/v1/send-money/initiate/` once cleared balance and `requires_approval` permissions are confirmed in IntaSend
 - [ ] Complete one buyer-authorized real purchase and verify tickets, email, owner payout and retained commission
+
+Payment health check (2026-12-08):
+- [x] Verify existing paid order and direct ticket on preview and published site, email-send records, and payment tests; no new charge or transfer initiated
+- [x] Stop confirmation from returning success when the order payment-status write fails; regression tests cover retry behavior
+- [ ] Confirm whether the publicly active Student tier should remain KES 10 for testing or return to its concert price; requires owner's decision
 
 Optional hardening:
 - [ ] Database-level capacity guard so two buyers hitting the last seats at the same instant cannot both get through (today the check happens in the server function)
