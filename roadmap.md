@@ -6,7 +6,8 @@ Built and verified:
 - [x] Paystack runtime code, webhook, and test split removed
 - [x] Ticket confirmation email from notify.kiambuphilharmonic.co.ke (verified active, reaches inboxes)
 - [x] /ticket/<code> page, QR images at /api/public/qr/<token>.png
-- [x] Staff sign-in by emailed link only (/auth), no passwords
+- [x] Role-based staff sign-in (/auth): super admins use email/password with a /reset-password setup flow; invited ushers use secure emailed links with no password
+- [x] Staff Access dashboard lists super admins and generates temporary passwords for them; verified end to end with a temporary admin account, including password sign-in and sign-out
 - [x] Admin screen: invite/remove ushers, resend ticket email, event/tier editor, order + ticket list
 - [x] Check-in screen (/verify) with camera QR scanner and already-checked-in handling
 - [x] Commission (6% of net settled amount after collection fees, owner receives remaining 94%) & whole-shilling paybill remainder math (`src/lib/payout-math.ts`)
