@@ -5,7 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   Calendar,
   CheckCircle2,
+  Copy,
   CreditCard,
+  KeyRound,
   LogOut,
   Mail,
   Plus,
@@ -24,8 +26,10 @@ import { getAdminDashboard, upsertEvent, upsertTier, deleteTier } from "@/lib/ad
 import {
   getStaffSession,
   listUshers,
+  listSuperAdmins,
   createUsher,
   removeUsher,
+  generateSuperAdminPassword,
   resendTicketEmail,
 } from "@/lib/staff.functions";
 import { formatEventDate, formatKes } from "@/lib/concert";
@@ -34,6 +38,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -71,11 +82,13 @@ function AdminDashboard() {
   const fetchSession = useServerFn(getStaffSession);
   const fetchDashboard = useServerFn(getAdminDashboard);
   const fetchUshers = useServerFn(listUshers);
+  const fetchSuperAdmins = useServerFn(listSuperAdmins);
   const saveEventFn = useServerFn(upsertEvent);
   const saveTierFn = useServerFn(upsertTier);
   const removeTierFn = useServerFn(deleteTier);
   const inviteUsherFn = useServerFn(createUsher);
   const deleteUsherFn = useServerFn(removeUsher);
+  const generatePasswordFn = useServerFn(generateSuperAdminPassword);
   const resendEmailFn = useServerFn(resendTicketEmail);
 
   const session = useQuery({
@@ -94,6 +107,12 @@ function AdminDashboard() {
   const ushersQuery = useQuery({
     queryKey: ["admin-ushers"],
     queryFn: () => fetchUshers(),
+    enabled: isSuperAdmin,
+  });
+
+  const superAdminsQuery = useQuery({
+    queryKey: ["admin-super-admins"],
+    queryFn: () => fetchSuperAdmins(),
     enabled: isSuperAdmin,
   });
 
@@ -121,6 +140,10 @@ function AdminDashboard() {
   // Usher invite state
   const [usherName, setUsherName] = useState("");
   const [usherEmail, setUsherEmail] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
 
   useEffect(() => {
     const first = dashboard.data?.events[0];
@@ -294,6 +317,20 @@ function AdminDashboard() {
     onError: (err) => toast.error(err instanceof Error ? err.message : "Could not remove usher"),
   });
 
+  const generatePasswordMutation = useMutation({
+    mutationFn: async ({ userId, email }: { userId: string; email: string }) => {
+      const result = await generatePasswordFn({ data: { userId } });
+      if (!result.ok) throw new Error(result.error);
+      return { email, password: result.temporaryPassword };
+    },
+    onSuccess: (result) => {
+      setTemporaryPassword(result);
+      toast.success("Temporary password generated");
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "Could not generate password"),
+  });
+
   const resendMutation = useMutation({
     mutationFn: async (orderId: string) => resendEmailFn({ data: { orderId } }),
     onSuccess: (res) => {
@@ -441,7 +478,7 @@ function AdminDashboard() {
           <TabsList className="grid w-full max-w-lg grid-cols-3">
             <TabsTrigger value="orders">Sales &amp; Orders</TabsTrigger>
             <TabsTrigger value="events">Event &amp; Prices</TabsTrigger>
-            <TabsTrigger value="ushers">Ushers</TabsTrigger>
+            <TabsTrigger value="ushers">Staff Access</TabsTrigger>
           </TabsList>
 
           {/* SALES & ORDERS TAB */}
@@ -934,9 +971,99 @@ function AdminDashboard() {
                 )}
               </CardContent>
             </Card>
+
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <KeyRound className="h-5 w-5 text-gold" /> Super Admin Passwords
+                </CardTitle>
+                <CardDescription>
+                  Generate a temporary password for an existing super admin. It replaces their
+                  previous password and is shown only in this window.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {superAdminsQuery.isLoading ? (
+                  <p className="text-sm text-muted-foreground">Loading super admins…</p>
+                ) : (
+                  <ul className="space-y-3">
+                    {superAdminsQuery.data?.map((admin) => (
+                      <li
+                        key={admin.user_id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium">{admin.full_name}</p>
+                          <p className="truncate text-xs text-muted-foreground">{admin.email}</p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={generatePasswordMutation.isPending}
+                          onClick={() =>
+                            generatePasswordMutation.mutate({
+                              userId: admin.user_id,
+                              email: admin.email,
+                            })
+                          }
+                        >
+                          <KeyRound className="h-4 w-4" /> Generate temporary password
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>
+
+      <Dialog
+        open={temporaryPassword !== null}
+        onOpenChange={(open) => {
+          if (!open) setTemporaryPassword(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Temporary Admin Password</DialogTitle>
+            <DialogDescription>
+              Share this privately with {temporaryPassword?.email}. Do not post it in a group chat
+              or email thread.
+            </DialogDescription>
+          </DialogHeader>
+          {temporaryPassword && (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="temporary-password">Temporary password</Label>
+                <Input
+                  id="temporary-password"
+                  readOnly
+                  value={temporaryPassword.password}
+                  onFocus={(event) => event.target.select()}
+                  className="font-mono"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(temporaryPassword.password);
+                  toast.success("Password copied");
+                }}
+              >
+                <Copy className="h-4 w-4" /> Copy password
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Closing this window clears the password from this page. The admin can request a
+                password setup link later if they want to choose a different one.
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
